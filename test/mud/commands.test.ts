@@ -1,27 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FightCmdEnum as Cmd } from '@mosnpm/tb';
-import { parseCommand, parseFightCommand, parseLoadPlayerCommand } from '../../src/client/mud/commands';
+import { parseCommand, parseFightCommand, parseChatCommand } from '../../src/client/mud/commands';
 
-// loadplayer与lp接受一个非负安全整数，默认攻方只用于未显式指定队伍的战斗。
-test('loadplayer指令及默认攻方支持简写、零ID和显式覆盖', () => {
-  assert.equal(parseLoadPlayerCommand('loadplayer 123'), 123);
-  assert.equal(parseLoadPlayerCommand(' LP 0 '), 0);
-  assert.equal(parseLoadPlayerCommand('fight 361'), undefined);
-  for (const line of ['lp', 'loadplayer', 'lp 1 2', 'lp -1', 'lp 1.5', 'lp abc', 'lp 9007199254740992']) {
-    assert.throws(() => parseLoadPlayerCommand(line), line);
+test('聊天保留消息大小写和内部空格，校验玩家ID和非空消息', () => {
+  assert.deepEqual(parseChatCommand(' chat 456 Hello  世界 '), { playerId: 456, message: 'Hello  世界' });
+  assert.deepEqual(parseChatCommand('bcChat Hello  World'), { message: 'Hello  World' });
+  assert.deepEqual(parseChatCommand('CHAT 0 Hi'), { playerId: 0, message: 'Hi' });
+  assert.equal(parseChatCommand('fight 361'), undefined);
+  assert.equal(parseChatCommand('chatty 123 Hi'), undefined);
+  for (const line of ['chat', 'chat 1', 'chat -1 Hi', 'chat 1.5 Hi', 'chat abc Hi', 'chat 9007199254740992 Hi', 'bcChat', 'bcChat   ']) {
+    assert.throws(() => parseChatCommand(line), line);
   }
-  assert.equal(parseFightCommand('fight 361', 123).aside, 123);
-  assert.equal(parseFightCommand('f 362', 0).aside, 0);
-  assert.equal(parseFightCommand('fight 361 354 352 -12', 123).aside, 354);
 });
 
-test('大厅fight指令必须包含战斗ID，支持队伍和种子覆盖', () => {
-  assert.deepEqual(parseFightCommand('fight 361'), { fightId: 361, aside: undefined, dside: undefined, seed: 0 });
-  assert.deepEqual(parseFightCommand('FIGHT 361 351 352 -12'), { fightId: 361, aside: 351, dside: 352, seed: -12 });
-  assert.deepEqual(parseFightCommand('f 351'), parseFightCommand('fight 351'));
-  assert.deepEqual(parseFightCommand('F 361 351 352 -12'), parseFightCommand('fight 361 351 352 -12'));
-  for (const line of ['fight', 'fight abc', 'fight -1', 'fight 361 351 352 0 1', 'a 361', 'f', 'f abc', 'f -1', 'f 1 2 3 4 5']) {
+test('大厅开战指令只接收战斗ID，支持完整命令和简写', () => {
+  for (const command of ['start_fight', 'fight', 'f', 'FIGHT']) assert.equal(parseFightCommand(command + ' 361'), 361);
+  assert.equal(parseFightCommand('f 0'), 0);
+});
+
+test('大厅开战拒绝缺失、非法ID及额外队伍或种子参数', () => {
+  for (const line of ['fight', 'fight abc', 'fight -1', 'fight 1.5', 'fight 361 351', 'fight 361 351 352 -12', 'a 361', 'start_fight', 'start_fight 9007199254740992']) {
     assert.throws(() => parseFightCommand(line), line);
   }
 });

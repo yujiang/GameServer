@@ -12,6 +12,7 @@ export class TerminalLines {
   private interactive: boolean;
   private prompt?: string;
   private seconds?: number;
+  private commandHandler?: (line: string) => boolean;
 
   // 交互终端保留编辑能力，管道输入则缓存提前到达的命令，防止两次提示之间丢行。
   constructor(input: Readable, output: Writable) {
@@ -21,6 +22,7 @@ export class TerminalLines {
     this.interactive = Boolean('isTTY' in input && input.isTTY && 'isTTY' in output && output.isTTY);
     this.rl = createInterface({ input, output, terminal: this.interactive });
     this.rl.on('line', line => {
+      if (this.commandHandler?.(line)) return;
       if (this.pending) { const resolve = this.pending; this.pending = null; resolve(line); }
       else this.lines.push(line);
     });
@@ -30,9 +32,16 @@ export class TerminalLines {
   read(prompt: string): Promise<string | undefined> {
     this.prompt = prompt;
     this.showPrompt();
-    if (this.lines.length) return Promise.resolve(this.lines.shift());
+    while (this.lines.length) {
+      const line = this.lines.shift()!;
+      if (!this.commandHandler?.(line)) return Promise.resolve(line);
+    }
     if (this.closed) return Promise.resolve(undefined);
     return new Promise<string | undefined>(resolve => { this.pending = resolve; });
+  }
+  // 通用命令独立于战斗输入窗口处理，不消耗当前等待的行动。
+  setCommandHandler(handler: (line: string) => boolean): void {
+    this.commandHandler = handler;
   }
   // 将剩余秒数放到提示前，交互刷新时保留用户已输入的文字和光标。
   private showPrompt(): void {

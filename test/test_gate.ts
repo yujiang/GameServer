@@ -148,7 +148,7 @@ test('disconnect while entering does not leave a player in game', async context 
     const release = deferred<void>();
     const clientid = c1.getSocketId();
     game.gate.onClientCallback(MsgGameGateEnum.gate2game_entergame, async (id: number, playerid: number) => {
-        game.context.players.enterGame(id, playerid);
+        await game.context.players.enterGame(id, playerid);
         entered.resolve();
         await release.promise;
         return [ErrorEnum.ErrorOk];
@@ -173,7 +173,7 @@ test('concurrent enter and exit cannot leave one connection in two games', async
     const release = deferred<void>();
     context.after(() => release.resolve());
     game.gate.onClientCallback(MsgGameGateEnum.gate2game_entergame, async (clientid: number, playerid: number) => {
-        game.context.players.enterGame(clientid, playerid);
+        await game.context.players.enterGame(clientid, playerid);
         entered.resolve();
         await release.promise;
         return [ErrorEnum.ErrorOk];

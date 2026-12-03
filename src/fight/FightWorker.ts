@@ -34,7 +34,7 @@ export class FightWorker {
             const started = this.fights.startBattle({
                 id: request.battleId,
                 notify: event => this.notify(request.battleId, event),
-            }, request.options, request);
+            }, request.fightId, request);
             if (started[0] !== OK) this.battles.delete(request.battleId);
             else battle.started = started[1] as BattleStarted;
             return started;
@@ -51,6 +51,7 @@ export class FightWorker {
         this.gate.onMessage(FightGateMsg.Rendered, (battleId: string, request: unknown) => {
             this.fights.rendered(battleId, request);
         });
+        this.gate.onMessage(FightGateMsg.Disconnected, (battleId: string) => this.fights.setOffline(battleId));
     }
 
     async start(url: string): Promise<boolean> {
@@ -75,7 +76,8 @@ export class FightWorker {
         if (!battle?.result || battle.sending || this.closed) return;
         battle.sending = true;
         try {
-            const result = await this.gate.asendMod(NetEventEnum.eventCallback, [FightGateMsg.Finished, battleId, battle.result], 5000);
+            const message = battle.result.runaway || battle.result.cancelled ? FightGateMsg.Runaway : FightGateMsg.Finished;
+            const result = await this.gate.asendMod(NetEventEnum.eventCallback, [message, battleId, battle.result], 5000);
             if (result[0] === OK) { this.battles.delete(battleId); return; }
         } finally {
             battle.sending = false;

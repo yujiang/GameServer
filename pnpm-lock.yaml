@@ -189,8 +189,8 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       '@mosnpm/tb':
-        specifier: file:vendor/mosnpm-tb-0.2.9.tgz
-        version: file:vendor/mosnpm-tb-0.2.9.tgz
+        specifier: file:vendor/mosnpm-tb-0.3.1.tgz
+        version: file:vendor/mosnpm-tb-0.3.1.tgz
     devDependencies:
       '@types/node':
         specifier: 26.6.5
@@ -205,9 +205,9 @@ packages:
     resolution: {integrity: sha512-AqDugk21WNs72MQfzqGlgnDwJ3dacJu/6o2CfwmoLipR7rk/LcLdCvYj7N239iN4OT6XT1qciVP89uDWap+z4g==}
     engines: {node: '>=20'}
 
-  '@mosnpm/tb@file:vendor/mosnpm-tb-0.2.9.tgz':
-    resolution: {integrity: sha512-s1Oy0lhzFdEyU2KfEuPlsvm3BvZL5PJKF0B9fDVRwodruUxRWTyg6ZjtyyirRGKKCwkSYIlKAfJiiAUxRphTxw==, tarball: file:vendor/mosnpm-tb-0.2.9.tgz}
-    version: 0.2.9
+  '@mosnpm/tb@file:vendor/mosnpm-tb-0.3.1.tgz':
+    resolution: {integrity: sha512-7+WGoa7aOpVyBJb/DJEz/yBU6CDycg7GmuP3ILjpZxpbAha1cFpJPIXHhusP7HAJghDaxZNj/LYkOzrFBu6aPA==, tarball: file:vendor/mosnpm-tb-0.3.1.tgz}
+    version: 0.3.1
     engines: {node: '>=22'}
 
   '@types/node@26.6.5':
@@ -366,7 +366,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@mosnpm/tb@file:vendor/mosnpm-tb-0.2.9.tgz':
+  '@mosnpm/tb@file:vendor/mosnpm-tb-0.3.1.tgz':
     dependencies:
       tslib: 2.9.1
 

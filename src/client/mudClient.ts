@@ -1,5 +1,5 @@
 import { GameData } from '../GameData';
-import { FightMsgEnum } from '../MsgGame';
+import { FightMsgEnum, MsgClientEnum } from '../MsgGame';
 import { GameClient } from './GameClient';
 import { setTimeout as delay } from 'node:timers/promises';
 import { EventEmitter, once } from 'node:events';
@@ -9,7 +9,7 @@ import { setFightGlobalData, FightClient, FightCmdEnum, FightRecord } from '@mos
 import type { AllDatas, fightMsg } from '@mosnpm/tb';
 import { OK, errorText, integer } from '../fight/shared/protocol';
 import type { BattleCatalog, BattleFinished, BattleHint, InputCommand, InputWindow, RenderRequest, RpcArguments, RpcResponses, WaitingUnit } from '../fight/shared/protocol';
-import { help, lobbyHelp, parseCommand, parseFightCommand, parseLoadPlayerCommand, isFightCommand } from './mud/commands';
+import { help, lobbyHelp, parseCommand, parseFightCommand, parseChatCommand, isFightCommand } from './mud/commands';
 import { parseRecordCommand } from './mud/record-command';
 import { WestCountdown } from './mud/countdown';
 import { TerminalLines } from './mud/terminal';
@@ -50,13 +50,13 @@ export class MudClient {
   private readonly state = new FightClient();
   private readonly events = new EventEmitter();
   private readonly lastInputs = new Map<number, InputCommand>();
+  private readonly chats = new Set<Promise<void>>();
   private readonly rendering = new AbortController();
   private render = Promise.resolve();
   private window?: InputWindow;
   private finished?: BattleFinished;
   private disconnected?: string;
   private fid?: number;
-  private attackSide?: number;
   private shownStateTurn = 0;
   private starting = false;
   private exiting = false;
@@ -81,10 +81,12 @@ export class MudClient {
     process.on('SIGINT', this.stop);
     try {
       await this.connect();
+      this.terminal?.setCommandHandler(line => this.handleChat(line));
       const catalog = await this.rpc(FightMsgEnum.Catalog);
       if (this.options.list) { this.showCatalog(catalog); return 0; }
       this.loadGlobal(catalog);
       await this.runLobby(catalog);
+      await Promise.all(this.chats);
       if (this.disconnected && this.disconnected !== '已退出') throw new Error(this.disconnected);
       this.print('已退出 FightMud。');
       return 0;
@@ -114,6 +116,8 @@ export class MudClient {
 
   // 分别接收战斗增量、输入窗口、单人提示和结束通知，只处理当前战斗。
   private bindMessages(): void {
+    this.io.onMessage(MsgClientEnum.c_chat, (id: number, message: string) => this.print(`[私聊] ${id}：${message}`));
+    this.io.onBroadcast(MsgClientEnum.bc_chat, (id: number, message: string) => this.print(`[公聊] ${id}：${message}`));
     this.io.onMessage(FightMsgEnum.Battle, (fid: number, msgs: fightMsg[]) => {
       if (!this.accepts(fid)) return;
       this.onBattleMessages(msgs);
@@ -124,6 +128,24 @@ export class MudClient {
     });
     this.io.onMessage(FightMsgEnum.Finished, (result: BattleFinished) => this.onFinished(result));
     this.io.onMessage(FightMsgEnum.Draw, (request: RenderRequest) => this.onDraw(request));
+  }
+
+  // 聊天直接走Game，不等待描写，也不占用或提交战斗行动。
+  private handleChat(line: string): boolean {
+    try {
+      const command = parseChatCommand(line);
+      if (!command) return false;
+      const request = command.playerId === undefined
+        ? this.io.asendCallback(MsgClientEnum.game_bcchat, command.message)
+        : this.io.asendCallback(MsgClientEnum.game_chat, command.playerId, command.message);
+      const pending = request.then(([code, reason]) => {
+        if (code !== OK) this.print(`聊天失败：${typeof reason === 'string' ? reason : code}`);
+      }).catch(error => this.print(`聊天失败：${errorText(error)}`)).finally(() => this.chats.delete(pending));
+      this.chats.add(pending);
+    } catch (error) {
+      this.print(errorText(error));
+    }
+    return true;
   }
 
   // 每回合的两条行动条到齐后保存战况快照，按描写顺序整块输出。
@@ -198,11 +220,12 @@ export class MudClient {
       if (['help', '?', '帮助'].includes(command)) { this.print(lobbyHelp); continue; }
       if (['list', '列表'].includes(command)) { this.showCatalog(catalog); continue; }
       try {
-        const attackSide = parseLoadPlayerCommand(command);
-        if (attackSide !== undefined) {
-          if (!catalog.sides.some(side => side.id === attackSide)) throw new Error('未知 side：' + attackSide);
-          this.attackSide = attackSide;
-          this.print('后续战斗默认攻方队伍：' + attackSide);
+        if (command.split(/\s+/)[0] === 'init_fight') {
+          const args = command.split(/\s+/);
+          if (args.length !== 2) throw new Error('用法：init_fight 玩家模板ID');
+          const [code, reason] = await this.io.initFightData(integer(args[1], '玩家模板ID'));
+          if (code !== OK) throw new Error(String(reason));
+          this.print('战斗数据已初始化：' + args[1]);
           continue;
         }
         const request = parseRecordCommand(command);
@@ -252,14 +275,16 @@ export class MudClient {
 
   // 清空上一场状态后请求开战，starting期间允许初始化消息先于RPC结果到达。
   private async startBattle(line: string): Promise<void> {
-    const request = parseFightCommand(line, this.attackSide);
+    const fightId = parseFightCommand(line);
     this.resetBattle();
     this.starting = true;
     try {
-      const started = await this.rpc(FightMsgEnum.Start, { ...request, waitRender: true });
+      const [code, response] = await this.io.startFight(fightId);
+      if (code !== OK) throw new Error(String(response));
+      const started = response as RpcResponses[FightMsgEnum.Start];
       this.fid = started.fid;
       this.map = started.map ?? [3, 3];
-      this.print(`战斗${started.fightId} #${started.fid} 队伍${started.aside} vs ${started.dside} seed=${started.seed} mode=${started.mode}`);
+      this.print(`战斗${started.fightId} #${started.fid} 玩家 vs 队伍${started.dside} mode=${started.mode}`);
       if (!this.options.auto) this.print(help);
     } finally {
       this.starting = false;

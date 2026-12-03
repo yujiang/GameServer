@@ -7,8 +7,8 @@ export * from './gate/GateGames';
 export * from './game/GameServer';
 export * from './game/GameGate';
 export * from './game/GlobalContext';
-export * from './game/Player';
-export * from './game/Players';
+export * from './game/player/Player';
+export * from './game/player/Players';
 
 // 战斗执行与网络适配；导入库入口不会启动战斗服务进程。
 export * from './fight/server';

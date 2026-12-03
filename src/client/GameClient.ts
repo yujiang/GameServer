@@ -18,6 +18,8 @@ export class GameClient extends IOClient{
     }
     gameid = 0;
     playerid = 0;
+    initFightData(userId: number) { return this.asendCallback(MsgClientEnum.init_fight, userId); }
+    startFight(fightId: number) { return this.asendCallback(MsgClientEnum.start_fight, fightId); }
     async enterGame(gameid: number, playerid: number){
         const rt = await this.asendMod(NetEventEnum.eventGateCallback,[MsgClientEnum.gate_entergame,gameid,playerid])
         if (rt[0] == ErrorEnum.ErrorOk){

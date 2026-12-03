@@ -6,7 +6,7 @@ import { GameServer } from '../src/game/GameServer';
 import { FightServer } from '../src/fight/server';
 import { OK } from '../src/fight/shared/protocol';
 
-test('进程共享表只加载一次，Game和Fight共用只读数据，每场战斗使用独立快照', context => {
+test('进程共享表只加载一次，Game和Fight共用只读数据，每场战斗的运行属性独立', context => {
     const fs: typeof import('node:fs') = require('node:fs');
     const read = fs.readFileSync;
     const reads = new Map<string, number>();
@@ -34,11 +34,17 @@ test('进程共享表只加载一次，Game和Fight共用只读数据，每场�
     assert.equal(fight.startBattle({ id: 'second', notify: () => {} }, { fightId: 361, waitRender: true })[0], OK);
     const first = fight.sessions.get('first');
     const second = fight.sessions.get('second');
-    assert.notEqual(first.tables, second.tables);
-    assert.notEqual(first.tables, data.tables);
+    assert.equal(first.tables, second.tables);
+    assert.equal(first.tables, data.tables);
+    assert.equal(first.fight.xls, data.tables.fight[361]);
     const baseName = data.tables.user[311].name;
-    first.tables.user[311].name = '本场玩家快照';
+    assert.throws(() => { first.tables.user[311].name = '禁止修改共享表'; }, TypeError);
     assert.equal(second.tables.user[311].name, baseName);
     assert.equal(data.tables.user[311].name, baseName);
+    const firstUnit = first.fight.getAllUnits()[0];
+    const secondUnit = second.fight.getAllUnits()[0];
+    const hp = secondUnit.attr.point.hp;
+    firstUnit.attr.point.hp = 1;
+    assert.equal(secondUnit.attr.point.hp, hp, '共享表格不共享战斗单位的运行属性');
     assert([...reads.values()].every(count => count === 1), 'creating battles does not reread resources');
 });

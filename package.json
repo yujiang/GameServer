@@ -10,17 +10,17 @@
     "build": "node scripts/link-resources.cjs && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "test:build": "node scripts/link-resources.cjs && tsc -p tsconfig.test.json && node scripts/link-test-resources.cjs",
-    "test": "pnpm test:build && node --test --test-concurrency=1 .test-build/test/test_*.js .test-build/test/fight/*.test.js .test-build/test/mud/*.test.js",
+    "test": "pnpm test:build && node --require ./test/setup-db.cjs --test --test-concurrency=1 .test-build/test/test_*.js .test-build/test/fight/*.test.js .test-build/test/mud/*.test.js",
     "start": "node lib/start.js",
-    "test:fight": "pnpm test:build && node --test --test-concurrency=1 .test-build/test/fight/*.test.js",
+    "test:fight": "pnpm test:build && node --require ./test/setup-db.cjs --test --test-concurrency=1 .test-build/test/fight/*.test.js",
     "start:fight": "node lib/fight/index.js",
     "start:mud": "node lib/client/mud/index.js",
-    "test:mud": "pnpm test:build && node --test --test-concurrency=1 .test-build/test/test_mudClient.js .test-build/test/mud/*.test.js",
+    "test:mud": "pnpm test:build && node --require ./test/setup-db.cjs --test --test-concurrency=1 .test-build/test/test_mudClient.js .test-build/test/mud/*.test.js",
     "link:resource": "node scripts/link-resources.cjs"
   },
   "dependencies": {
     "@mosnpm/litesocket": "^0.2.3",
-    "@mosnpm/tb": "file:vendor/mosnpm-tb-0.2.9.tgz"
+    "@mosnpm/tb": "file:vendor/mosnpm-tb-0.3.1.tgz"
   },
   "devDependencies": {
     "@types/node": "26.6.5",

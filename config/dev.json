@@ -38,5 +38,6 @@
         "level": "warn"
       }
     }
-  ]
+  ],
+  "FightServerNum": 2
 }

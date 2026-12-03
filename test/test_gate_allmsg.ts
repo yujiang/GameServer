@@ -76,7 +76,7 @@ test('game message enums are exercised through the gate', async context => {
     assert.deepStrictEqual(await within(client3.enterGame(game.id, 789), 'game2gate_exit setup enter'),
         [ErrorEnum.ErrorOk]);
     const kickedClientId = client3.getSocketId();
-    assert.equal(game.context.players.exitGame(789, 'kickoff'), true);
+    assert.equal(await game.context.players.exitGame(789, 'kickoff'), true);
     await waitUntil(
         () => !gate.clients.findById(kickedClientId),
         'game2gate_exit disconnects the client',
@@ -96,6 +96,6 @@ test('game message enums are exercised through the gate', async context => {
         Object.entries(MsgClientEnum)
             .filter(([name, value]) => typeof value === 'number' && !['Max', 'start', 'end'].includes(name))
             .map(([name]) => name),
-        ['gate_login', 'gate_entergame', 'gate_exit', 'game_chat', 'game_bcchat', 'c_chat', 'bc_chat'],
+        ['gate_login', 'gate_entergame', 'gate_exit', 'game_chat', 'game_bcchat', 'c_chat', 'bc_chat', 'init_fight', 'start_fight'],
     );
 });

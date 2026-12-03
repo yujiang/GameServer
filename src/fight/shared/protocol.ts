@@ -79,7 +79,12 @@ export interface BattleFinished {
   cancelled: boolean;
   error?: string;
   reason?: string;
+  runaway?: boolean;
+  win?: boolean;
+  hpmp?: FightHpMp;
 }
+export interface UnitHpMp { id: number; hp: number; mp: number }
+export interface FightHpMp { user: UnitHpMp; summons: UnitHpMp[]; soldiers: UnitHpMp[] }
 export interface BattleHint { fid: number; uid: number; message: string }
 export type RpcResult<T = undefined> = [typeof OK, T] | [typeof FAILED, string];
 export interface RpcArguments {

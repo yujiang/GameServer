@@ -33,6 +33,7 @@ export interface StartConfig {
     fightNum?: number; // fightServer的数量
     fightIdStart?: number; // 本进程战斗服的起始编号
     fightGlobalId?: number; // Game 和 Fight 共用的战斗规则
+    FightServerNum?: number; // Game 可委托的战斗服总数，编号为1..N；省略时沿用本进程fightNum
 }
 
 export interface StartedServers {
@@ -77,6 +78,7 @@ function validateConfig(value: unknown): asserts value is StartConfig {
     if (!Number.isSafeInteger(config.fightNum) || config.fightNum < 0) fail('fightNum must be a non-negative integer');
     if (config.fightIdStart !== undefined && (!Number.isSafeInteger(config.fightIdStart) || config.fightIdStart <= 0 || !Number.isSafeInteger(config.fightIdStart + config.fightNum))) fail('invalid fightIdStart');
     if (config.fightGlobalId !== undefined && (!Number.isSafeInteger(config.fightGlobalId) || config.fightGlobalId < 0)) fail('invalid fightGlobalId');
+    if (config.FightServerNum !== undefined && (!Number.isSafeInteger(config.FightServerNum) || config.FightServerNum < 0)) fail('FightServerNum must be a non-negative safe integer');
     const portFight = config.gate.portFight;
     if (portFight !== undefined && (!Number.isInteger(portFight) || portFight < 0 || portFight > 65535)) fail('invalid gate.portFight');
     const ports = [portGame, portClient, portFight].filter(port => port !== undefined && port !== 0);
@@ -146,11 +148,12 @@ export async function start(configFile: string): Promise<StartedServers> {
             business.info(`registered with Gate port=${portFight}`);
         }
         const url = `ws://127.0.0.1:${portGame}`;
+        const FightServerNum = config.FightServerNum ?? config.fightNum;
         for (const { id, log } of config.games) {
             const target = `game:${id}`;
             logs.register(target, log);
             const business = logs.logger(`Game${id}`, target, 'level');
-            const game = new GameServer(id, logs.logger(`Game${id}:net`, target, 'network'), { checktimeout: true }, {}, { globalId });
+            const game = new GameServer(id, logs.logger(`Game${id}:net`, target, 'network'), { checktimeout: true }, {}, { globalId, FightServerNum });
             servers.games.push(game);
             if (!await game.start(url)) throw new Error(`Game ${id} failed to connect or register with ${url}`);
             business.info(`registered with ${url}`);

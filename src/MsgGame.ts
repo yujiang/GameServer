@@ -8,7 +8,7 @@ export enum MsgGameGateEnum{
     gate2game_disconnect,   // 断线了
     game2gate_exit,         // game主动通知gate退出，可能是gm kickoff等
 
-    game2gate_fight_start, // Game 委托 Gate 分配战斗服
+    game2gate_fight_start, // Game 委托指定战斗服，Gate 建立路由
     gate2game_fight_result, // Fight 经 Gate 返回结算结果
     end,
 }
@@ -24,6 +24,9 @@ export enum MsgClientEnum{
     c_chat,
     bc_chat,
 
+    init_fight, // 用 user 表 ID 初始化玩家战斗数据
+    start_fight, // 用 fight 表 ID 发起战斗
+
     end,
 }
 
@@ -37,6 +40,13 @@ export enum FightMsgEnum {
   
   //msg client handle
   Battle, Waiting, Hint, Finished, Draw,
+
+  //msg game2fight
+  g2f_start,
+  //msg fight2game
+  f2g_runaway,
+  f2g_fightover,
+
   end,
 };
 

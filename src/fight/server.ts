@@ -4,12 +4,13 @@ import { resolve } from 'node:path';
 import {
   setFightGlobalData, CreateFight, removeFight, initFightXls,
   createSideByXls, createMonsterByGrade, createFightLoop, FightLoopPC, FightLoopWest,
-  FightLoopYanYu, FightCmdEnum, FightUnitUser, FightResultEnum,
+  FightLoopYanYu, FightCmdEnum, FightUnitUser, FightResultEnum, CreatePlayerSide,
 } from '@mosnpm/tb';
 import type { AllDatas, Fight, FightUnit, FightSide, FightInput, fightMsg } from '@mosnpm/tb';
 import { OK, FAILED, integer, errorText, isRecord } from './shared/protocol';
 import type { BattleOwnerId, BattlePeer } from './peer';
-import type { BattleCatalog, BattleStarted, CatalogRow, InputWindow, LoopMode, RpcResult, WaitingUnit } from './shared/protocol';
+import type { BattleCatalog, BattleStarted, CatalogRow, InputWindow, LoopMode, RpcResult, WaitingUnit, FightHpMp, UnitHpMp } from './shared/protocol';
+import type { UserFightData } from '../game/player/playerStruct';
 
 export interface ServerOptions {
   dataDir?: string;
@@ -33,6 +34,10 @@ export interface BattleSession {
   inputDeadline?: number;
   waitRender: boolean;
   drawing?: { renderId: number; promise: Promise<void>; resolve: () => void };
+  playerData?: UserFightData;
+  playerSide?: number;
+  ownedUnits?: Map<string, FightUnit>;
+  offline?: boolean;
 }
 
 const defaultData = resolve(__dirname, '../../resource/assets/json');
@@ -72,21 +77,24 @@ export class FightServer {
     let session: BattleSession | undefined;
     try {
       if (this.sessions.has(peer.id)) throw new Error('已有战斗进行中，请先结束当前战斗');
-      // 委托战斗使用 Game 的表格和玩家快照，不用 Fight 本地表覆盖玩家状态。
-      const tables = structuredClone(delegation ? {
-        ...delegation.tables,
-        fight: { ...delegation.tables.fight, [delegation.fightXls.id]: delegation.fightXls },
-        side: { ...delegation.tables.side, [delegation.player.side.id]: delegation.player.side },
-        user: { ...delegation.tables.user, ...delegation.player.users },
-      } : this.tables);
+      // 配置从本地共享资源按 ID 读取，基础表只读；玩家运行属性仍使用 Game 的快照。
+      const tables = this.tables;
       const global = tables.fight_global[this.globalId];
       if (!global) throw new Error('未知 fight_global：' + this.globalId);
       setFightGlobalData(global);
-      const { data, ids, seed, waitRender } = this.parseBattleOptions(options, tables);
+      const { data, ids, seed, waitRender } = delegation
+        ? this.parseDelegatedBattle(delegation.fightId, tables)
+        : this.parseBattleOptions(options, tables);
       fight = CreateFight(data, seed);
-      this.createBattleSides(fight, ids, tables);
+      this.createBattleSides(fight, ids, tables, delegation?.player.unit);
       const activeSession: BattleSession = { peer, tables, fight, loop: createFightLoop(fight), window: null, stopped: false, timer: null, resume: null, waitRender };
       session = activeSession;
+      if (delegation) {
+        session.playerData = structuredClone(delegation.player.unit);
+        session.playerSide = 0;
+        session.ownedUnits = new Map();
+        fight.getSideUnits(session.playerSide).forEach(unit => this.trackOwnedUnit(activeSession, unit));
+      }
       this.sessions.set(peer.id, session);
       this.bindBattleMessages(session);
       this.bindInputWindows(session);
@@ -101,7 +109,20 @@ export class FightServer {
     }
   }
 
-  // 检查战斗与队伍配置，补齐默认队伍，并限制最多一方由玩家控制。
+  // Game 委托只提供战斗 ID：攻击方固定为玩家，防御方必须在本地表中显式配置。
+  private parseDelegatedBattle(fightId: number, tables: AllDatas) {
+    const id = integer(fightId, 'fightId');
+    const data = tables.fight[id];
+    if (!data) throw new Error('未知 fight：' + id);
+    if (data.dSide === undefined) throw new Error(`fight ${id} 表格错误：未配置防御方 dSide`);
+    const dside = integer(data.dSide, 'dSide');
+    const defender = tables.side[dside];
+    if (!defender || defender.type !== 'monster') throw new Error(`fight ${id} 表格错误：防御方 ${dside} 必须是有效怪物队伍`);
+    // aSide 仅兼容战斗展示编号及默认阵法，攻击方单位始终来自玩家快照。
+    return { data, ids: [data.aSide ?? 0, dside] as [number, number], seed: 0, waitRender: false };
+  }
+
+  // 独立 Fight 接口保留原有参数；Game 委托使用上面的固定玩家攻方流程。
   private parseBattleOptions(options: unknown, tables: AllDatas) {
     if (!isRecord(options)) throw new Error('战斗参数格式错误');
     const id = integer(options.fightId ?? 361, 'fightId');
@@ -119,8 +140,16 @@ export class FightServer {
   }
 
   // 使用本场随机源建队，按玩家等级生成对方怪物，再把双方绑定到战斗。
-  private createBattleSides(fight: Fight, ids: [number, number], tables: AllDatas): void {
+  private createBattleSides(fight: Fight, ids: [number, number], tables: AllDatas, player?: UserFightData): void {
     initFightXls(tables, () => fight.random());
+    if (player) {
+      const zhen = player.zhen ?? tables.side[ids[0]]?.zhen ?? Object.values(tables.side).find(side => side.type === 'user')?.zhen;
+      const attack = CreatePlayerSide({ ...player, zhen }, () => fight.random());
+      const grade = player.attr.attr.grade;
+      const defend = createMonsterByGrade(ids[1], { avg: grade, max: grade });
+      fight.createSide(attack, defend);
+      return;
+    }
     const sides = ids.map(id => tables.side[id]);
     const playerSide = sides.findIndex(side => side.type === 'user');
     // 先创建玩家队，怪物等级按对方玩家队统计；也支持玩家位于守方。
@@ -146,7 +175,11 @@ export class FightServer {
     loop.onMsg(msgs => {
       const batch: fightMsg[] = typeof msgs[0] === 'string' ? [msgs as fightMsg] : msgs as fightMsg[];
       for (const msg of batch) {
-        if (msg[0] === 'summon') this.bindUnitHint(session, fight.getUnitById(msg[3].uid));
+        if (msg[0] === 'summon') {
+          const unit = fight.getUnitById(msg[3].uid);
+          this.bindUnitHint(session, unit);
+          this.trackOwnedUnit(session, unit);
+        }
       }
       const outgoing = session.stopped ? batch.filter(msg => msg[0] !== 'end') : batch;
       if (outgoing.length) peer.notify({ type: 'battle', fid: fight.fid, messages: outgoing });
@@ -228,6 +261,31 @@ export class FightServer {
     return true;
   }
 
+  /** 离线战斗继续：释放客户端描写确认，按普通行动处理后续输入。 */
+  setOffline(ownerId: BattleOwnerId): void {
+    const session = this.sessions.get(ownerId);
+    if (!session || session.offline) return;
+    session.offline = true;
+    session.waitRender = false;
+    session.drawing?.resolve();
+    session.drawing = undefined;
+    if (session.window) this.autoInput(session, session.window);
+  }
+
+  private autoInput(session: BattleSession, window: InputWindow): void {
+    if (session.loop instanceof FightLoopYanYu) return; // 烟雨原有循环自动行动。
+    setImmediate(() => {
+      void (async () => {
+        for (const unit of window.units) {
+          if (session.stopped || session.window !== window || this.sessions.get(session.peer.id) !== session) return;
+          const request = { fid: window.fid, requestId: window.requestId, turn: window.turn, uid: unit.uid, input: { cmd: FightCmdEnum.attack } };
+          const result = await this.submit(session.peer.id, request);
+          if (result[0] !== OK) await this.submit(session.peer.id, { ...request, input: { cmd: FightCmdEnum.defend } });
+        }
+      })().catch(error => this.logger.error('离线战斗输入失败', session.fight.fid, error));
+    });
+  }
+
   // 等创建请求返回后再运行循环，正常结束或异常退出都进入统一收尾。
   private scheduleBattle(session: BattleSession): void {
     // RPC先返回创建结果，再开始发送战斗消息。
@@ -266,7 +324,31 @@ export class FightServer {
     session.peer.notify({ type: 'finished', result: {
       fid: session.fight.fid, result: session.fight.result, turn: session.fight.turn,
       cancelled: session.stopped, error: session.error, reason: session.reason,
+      runaway: session.fight.runaway,
+      win: session.fight.getWinSide() === session.playerSide,
+      hpmp: this.getHpMp(session),
     } });
+  }
+
+  private trackOwnedUnit(session: BattleSession, unit: FightUnit): void {
+    if (!session.ownedUnits || unit.side !== session.playerSide) return;
+    const type = unit.isUser() ? 'user' : unit.isSoldier() ? 'soldier' : unit.isUserSummon() && !unit.isTempSummon() ? 'summon' : undefined;
+    if (type) session.ownedUnits.set(type + ':' + unit.dataId, unit);
+  }
+
+  private getHpMp(session: BattleSession): FightHpMp | undefined {
+    const player = session.playerData;
+    if (!player) return;
+    // 保留单位对象引用：战士/宠物死亡离场后也必须结算，未出战宠物沿用原状态。
+    const read = (type: string, data: UserFightData['attr']): UnitHpMp => {
+      const point = session.ownedUnits.get(type + ':' + data.id)?.attr.point ?? data.attr.point;
+      return { id: data.id, hp: point.hp, mp: point.mp };
+    };
+    return {
+      user: read('user', player.attr),
+      summons: (player.summons ?? []).map(data => read('summon', data)),
+      soldiers: (player.soliders ?? []).map(data => read('soldier', data)),
+    };
   }
 
   // 结果类型与胜方分别记录，平局、超时、取消和异常不会被误记为普通胜负。
@@ -307,6 +389,7 @@ export class FightServer {
     }
     session.window = window;
     session.peer.notify({ type: 'waiting', window });
+    if (session.offline && window.units.length) this.autoInput(session, window);
   }
 
   // 依次校验请求来源、输入窗口和指令字段，交给循环执行后刷新待输入单位。

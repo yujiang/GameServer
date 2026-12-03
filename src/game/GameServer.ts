@@ -21,6 +21,8 @@ export class GameServer{
     }
 
     async start(url: string) : Promise<boolean>{
+        await this.context.initData();
+
         const [connected] = await this.gate.connectServer(url, (reason: SocketReason, err?: any)=>this.onDisconnect(reason, err));
         if(!connected) return false;
         // 等 Gate 确认注册完成，再允许客户端进入游戏。

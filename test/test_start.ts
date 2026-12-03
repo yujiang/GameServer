@@ -69,6 +69,7 @@ test('release starts a gate and a game independently', async context => {
     context.after(() => gate.stop());
     const gameConfig: StartConfig = {
         ...gateConfig,
+        FightServerNum: 2,
         gate: { ...gateConfig.gate, open: false },
         games: [{ id: 33 }],
     };
@@ -77,6 +78,8 @@ test('release starts a gate and a game independently', async context => {
     assert.equal(game.gate, undefined);
     assert.equal(gate.games.length, 0);
     assert(gate.gate.games.findGame(33));
+    assert.equal(game.games[0].context.fights.FightServerNum, 2);
+    assert.equal(game.fights.length, 0, 'FightServerNum只配置委托数量，不启动本地Fight');
 });
 
 test('startup rejects invalid configurations before listening', async context => {
@@ -120,11 +123,12 @@ test('startup failure closes the gate and games already created', async context 
 });
 
 test('dev启动入口同时启动Gate、Game和两个Fight', async context => {
-    const config = { ...devConfig, fightNum: 2, fightGlobalId: 1 };
+    const config = { ...devConfig, fightNum: 2, FightServerNum: 2, fightGlobalId: 1 };
     const servers = await within(start(await configFile(context, config)), 'dev fights startup');
     context.after(() => servers.stop());
     assert.equal(servers.fights.length, 2);
     assert.equal(servers.gate.fights.workers.size, 2);
+    for (const game of servers.games) assert.equal(game.context.fights.FightServerNum, 2);
     for (const worker of servers.fights) assert.equal(worker.fights.globalId, 1);
     servers.stop();
     assert.equal(servers.gate.fights.io, undefined);
@@ -188,6 +192,10 @@ test('日志级别和单个Fight配置非法时在启动前拒绝', async contex
         { ...devConfig, games: [{ id: 1, log: { level: 1 } }] },
         { ...devConfig, fights: [{ id: 1, log: { network: 'bad' } }] },
         { ...devConfig, fights: [{ id: 1 }, { id: 1 }] },
+        { ...devConfig, FightServerNum: -1 },
+        { ...devConfig, FightServerNum: 1.5 },
+        { ...devConfig, FightServerNum: '2' },
+        { ...devConfig, FightServerNum: [1, 2] },
     ]) {
         await assert.rejects(start(await configFile(context, config)), /Invalid start config:/);
     }

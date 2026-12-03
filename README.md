@@ -12,7 +12,7 @@ src/
     mud/                从FightMud复制的终端、指令、战况与文字表现
   gate/
     GateServer.ts       对外、Game、Fight三个监听入口
-    GateFights.ts       Fight注册、轮询委托、战斗路由、结果确认
+    GateFights.ts       Fight注册、指定战斗服委托、战斗路由、结果确认
   game/
     GameFights.ts       权威配置与玩家快照、开战校验、结果接收
   fight/
@@ -46,7 +46,7 @@ pnpm start config/dev.json
 pnpm start:mud --game 1 --player 123
 ```
 
-连接后输入 `fight 361`，或者 `loadplayer 354` 选择默认攻方队伍，再输入 `fight 361`。其他指令保留 FightMud 的帮助、自动战斗、战况、技能、宠物和录像功能。使用 `--auto --line-ms 0` 可自动提交行动。多个客户端使用不同的 `--player`。
+连接后先输入 `init_fight 314`（user 表 ID，含本人、宠物、战士和阵法），再输入 `start_fight 361`（fight 表 ID）。`fight 361` 和 `f 361` 是等价指令；开战只提交战斗ID，不接受额外队伍或种子参数。其他指令保留 FightMud 的帮助、自动战斗、战况、技能、宠物和录像功能。使用 `--auto --line-ms 0` 可自动提交行动。多个客户端使用不同的 `--player`。
 
 `pnpm test:mud` 运行Mud单元测试与完整链路测试，`pnpm test:fight` 运行战斗管理器回归测试。构建输出到 `lib/`，测试输出到 `.test-build/`，两者均不提交。
 
@@ -61,13 +61,23 @@ pnpm start:mud --game 1 --player 123
 ## 战斗流程
 
 1. Mud连接Gate，登录并进入指定Game。
-2. 开战请求由Gate转发到Game。Game验证玩家归属和战斗参数，生成唯一battleId，并打包玩家模板覆盖、队伍、战斗xls和所需表格快照。
-3. Gate在规则匹配且在线的Fight连接中按 `index++ % FightNum` 分配一台。Fight确认创建成功后，Gate启用本场路由。
+2. 开战请求由Gate转发到Game。Game验证玩家归属和战斗ID，拒绝未初始化和重复开战，生成递增 sessionId 和唯一 battleId。委托只携带 `player.buildFightUnit()`、`fightId` 及路由、会话归属，不携带 `options`、side、战斗表或资源表。
+3. Game根据配置 `FightServerNum`，按 `index++ % FightServerNum + 1` 选定一台并委托，不额外查询Gate。Gate检查指定Fight的连接和规则，将 `g2f_start` 转发给它。Fight用玩家快照创建攻击方，从本地fight表的 `dSide` 创建防御方；未填或无效时按表格错误返回，Game释放占位。确认成功后Game设置 `player.fightsession`，Gate启用本场路由。
 4. 战斗Input、Stop、Rendered走Client → Gate → Fight；战斗增量、窗口和描写确认走Fight → Gate → Client。聊天等消息继续走Game。
-5. Fight结束后经Gate向原Game发送结果；Game按battleId去重、记录结果到 `GameFights.results` 和玩家的 `lastBattle`，再确认。
+5. 逃跑经Gate发送 `f2g_runaway`，携带本人、宠物、战士的HP/MP，Game回写血蓝并解除会话，不执行奖惩。正常结束发送 `f2g_fightover`，携带胜负与各部位HP/MP；Game校验会话和玩家归属、回写血蓝、解除会话，胜利调用 `reward()`，失败调用 `punish()`，并记录结果。按 battleId 去重，重试不会重复奖惩。
 6. Gate收到确认后清理战斗路由、通知客户端结束。Fight在确认前保留结果并允许重试。
 
-玩家的长期归属不切换，Game维护的 `Player.fightUsers` 可提供实际养成数据以覆盖表格模板。当前Game只记录结算结果，具体奖励与消耗可在Game结算处扩展。战斗和结算记录仍在内存中；Fight断线会将本场标记为异常取消，不迁移运行中的战斗。
+玩家的长期归属不切换。`init_fight` 将 user 及关联属性、宠物、战士表复制到Player各部位，战斗中禁止重新初始化。逃跑回写血蓝且不执行奖惩；取消只解除会话，不回写血蓝和执行奖惩。血蓝结算包含已死亡/离场及替换过的宠物、战士。`Player.reward()` / `punish()` 当前累计胜负次数，具体掉落、经验和扣除规则留在这两个业务入口扩展。运行中的战斗和结算去重记录仍在内存中；Fight断线会将本场标记为异常取消，不迁移运行中的战斗。
+
+## 玩家存档
+
+进入Game时等待 `loadPlayer` 完成，再登记在线玩家和加入聊天室。无存档时可以空玩家进入，之后用 `init_fight` 初始化。加载错误会拒绝进入，不会把坏存档当空玩家覆盖。
+
+正常退出、非战斗断线和踢出都先等待 `savePlayer` 成功，再移除玩家。存档包含本人属性、宠物、战士、各部位HP/MP、出战ID、阵法、ID计数器及胜负次数；加载时重建部位对象，并保留自有ID。连接、context、战斗会话等运行状态不写入存档。保存失败会保留玩家并报告错误，允许重试。
+
+战斗中禁止退出Game，断线也保留Game上的玩家和Fight上的战斗。离线后解除客户端描写确认等待，PC/西游自动普攻（无法普攻时防御），烟雨沿用自动行动。战斗结算完成、血蓝及奖惩更新后，离线玩家自动保存退出；此之前不能从其他连接重复进入同一玩家。
+
+文件默认保存在 `db/<gameid>/player_<playerid>.json`，可通过 `GAME_DB_DIR` 指定目录；每个Game在创建时固定存档目录。`saveDb` 使用临时文件写入后替换正式文件，避免半份JSON。角色ID计数器单独保存在 `db/<gameid>/playerid.json`。测试使用独立临时数据库，不写入开发存档。
 
 ## 启动配置
 
@@ -88,10 +98,11 @@ pnpm start config/fight1.json
 - `gate.portFight`：Fight连接端口；本地Gate允许0，独立Fight必须填写实际端口。
 - `games`：本进程启动的Game编号列表。
 - `fightNum`：本进程启动的Fight数量。dev允许多个，release仅允许一个角色。
+- `FightServerNum`：Game可委托的FightServer总数，编号为1到N。例如 `"FightServerNum": 2` 时按1、2、1轮询；这是包含其他进程的总数，不控制本进程启动数量。省略时沿用 `fightNum`，0表示不委托战斗。目标未上线时本次开战返回失败。独立Game进程需显式配置此项。
 - `fightIdStart`：本进程Fight的起始编号，默认1；同一Gate下不能重复。
 - `fightGlobalId`：Game和Fight共同使用的战斗规则编号，示例为2（西游）。1为PC，3为烟雨。未配置时读取GLOBAL配置。
 
-独立进程仍连接本机地址 `127.0.0.1`。端口占用沿用LiteSocket的重试行为。启动失败清理本次创建的服务，正常运行时通过Ctrl+C或SIGTERM关闭。Game重连后的玩家状态恢复、进程崩溃后的结算恢复尚未持久化。
+独立进程仍连接本机地址 `127.0.0.1`。端口占用沿用LiteSocket的重试行为。启动失败清理本次创建的服务，正常运行时通过Ctrl+C或SIGTERM关闭。退出时的玩家存档可以重新加载；运行中的战斗、Game连接恢复和进程崩溃后的结算恢复尚未持久化。
 
 原战斗服务的独立IOServer入口仍可通过 `pnpm start:fight --port 8080` 使用；Mud新入口连接Gate。GLOBAL配置优先级为启动参数、进程环境变量、项目 `.env`、代码默认371；当前资源示例使用1/2/3，首次使用可将 `.env.example` 复制为 `.env`。
 
@@ -160,4 +171,4 @@ LogManager只登记logger实例、名字和级别，不保存日志内容。按�
 
 `start.ts` 在创建Gate监听及服务连接之前完成数据初始化并校验全局规则。纯Gate进程不加载战斗表。独立部署的Game和Fight各自在自己的进程初始化，内存不跨进程共享；同进程服务使用同一个 `fightGlobalId`。
 
-玩家养成覆盖保存在Game的 `Player.fightUsers`，Game打包独立委托快照；Fight为每场战斗复制数据，战斗状态与可修改快照互不共享。程序代码不要修改 `GameData.tables` 或服务的基础 `tables`。Gate连接上下文原来的GameData已改名为GateGameData，与共享表对象区分。
+玩家养成数据保存在Game的 `Player.attr`、`Player.summon` 和 `Player.solider`，由 `buildFightUnit()` 打包独立委托快照。Game和Fight部署同一份资源，各自按ID读取本地表格，不通过socket传表，也不为每场战斗复制整套表格；战斗单位的运行属性独立创建。程序代码不要修改 `GameData.tables` 或服务的基础 `tables`。Gate连接上下文原来的GameData已改名为GateGameData，与共享表对象区分。
