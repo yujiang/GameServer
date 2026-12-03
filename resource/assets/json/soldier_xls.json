@@ -1,0 +1,98 @@
+{
+  "331": {
+    "id": 331,
+    "name": "佣兵刀客",
+    "tags": [],
+    "character": 311,
+    "attr": 281,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        231,
+        1
+      ]
+    ],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "利爪",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": true,
+    "aiId": 241
+  },
+  "332": {
+    "id": 332,
+    "name": "佣兵术士",
+    "tags": [],
+    "character": 312,
+    "attr": 282,
+    "grade": 70,
+    "diff": 2,
+    "skills": [
+      [
+        103,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        233,
+        1
+      ]
+    ],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "狐爪",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": true,
+    "aiId": 243
+  },
+  "333": {
+    "id": 333,
+    "name": "佣兵医者",
+    "tags": [],
+    "character": 313,
+    "attr": 283,
+    "grade": 60,
+    "diff": 3,
+    "skills": [
+      [
+        102,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "藤枝",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": true,
+    "aiId": 242
+  }
+}

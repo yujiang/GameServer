@@ -1,0 +1,130 @@
+{
+  "301": {
+    "id": 301,
+    "name": "山贼刀手",
+    "tags": [],
+    "character": 301,
+    "attr": 261,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        232,
+        1
+      ]
+    ],
+    "attackSkill": 101,
+    "aiId": 241,
+    "ruleIds": [
+      245,
+      247
+    ],
+    "weaponName": "钢刀",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "dieStay": false
+  },
+  "302": {
+    "id": 302,
+    "name": "山贼术士",
+    "tags": [],
+    "character": 302,
+    "grade": 70,
+    "diff": 2,
+    "skills": [
+      [
+        103,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        233,
+        1
+      ]
+    ],
+    "aiId": 243,
+    "ruleIds": [
+      246
+    ],
+    "weaponName": "骨符",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "dieStay": false
+  },
+  "303": {
+    "id": 303,
+    "name": "山贼医师",
+    "tags": [],
+    "character": 303,
+    "grade": 60,
+    "diff": 3,
+    "skills": [
+      [
+        102,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [],
+    "aiId": 242,
+    "ruleIds": [],
+    "weaponName": "短棍",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "dieStay": false
+  },
+  "304": {
+    "id": 304,
+    "name": "招架卫士",
+    "tags": [],
+    "character": 301,
+    "attr": 261,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ],
+      [
+        160,
+        1
+      ],
+      [
+        161,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        232,
+        1
+      ]
+    ],
+    "attackSkill": 101,
+    "aiId": 241,
+    "ruleIds": [
+      245,
+      247
+    ],
+    "weaponName": "钢刀",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "dieStay": false,
+    "parrySkill": 160
+  }
+}

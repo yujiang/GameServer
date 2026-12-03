@@ -1,0 +1,74 @@
+{
+  "231": {
+    "id": 231,
+    "name": "并肩作战",
+    "desc": "装配斩击协战，并附加越战越勇",
+    "status": [],
+    "tags": [],
+    "magic": false,
+    "attackType": "base",
+    "attack": {},
+    "final": {},
+    "addbuff": [[202, 1]],
+    "supportSkill": 101
+  },
+  "232": {
+    "id": 232,
+    "name": "健步",
+    "desc": "永久增加5点速度",
+    "status": [],
+    "tags": [],
+    "magic": false,
+    "attackType": "base",
+    "attack": {},
+    "final": {},
+    "attr": {"speed": 5}
+  },
+  "233": {
+    "id": 233,
+    "name": "法术精通",
+    "desc": "魔法攻击增加10点",
+    "status": [],
+    "tags": [],
+    "magic": true,
+    "attackType": "base",
+    "attack": {"attack": 10},
+    "final": {}
+  },
+  "234": {
+    "id": 234,
+    "name": "回风剑意",
+    "desc": "仅提供武学表现，不改变战斗属性",
+    "status": [],
+    "tags": [],
+    "magic": false,
+    "attackType": "base",
+    "attack": {},
+    "final": {},
+    "action": "$N手中$w一晃，施展{技能}，架住了$n的来势。"
+  },
+  "235": {
+    "id": 235,
+    "name": "护体真气",
+    "desc": "仅提供武学表现，不改变战斗属性",
+    "status": [],
+    "tags": [],
+    "magic": false,
+    "attackType": "base",
+    "attack": {},
+    "final": {},
+    "action": "$N气息一沉，运起{技能}，卸去{减伤}点伤害。"
+  },
+  "236": {
+    "id": 236,
+    "name": "掠水步",
+    "desc": "仅提供武学表现，不改变战斗属性",
+    "status": [],
+    "tags": [],
+    "magic": false,
+    "attackType": "base",
+    "attack": {},
+    "final": {},
+    "action": "$N施展{技能}，蜻蜓点水一般滑了过去。"
+  }
+}

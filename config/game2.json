@@ -1,0 +1,20 @@
+{
+  "mode": "release",
+  "gate": {
+    "open": false,
+    "portGame": 100,
+    "portClient": 2000,
+    "portFight": 200
+  },
+  "games": [
+    {
+      "id": 2
+    }
+  ],
+  "fightNum": 0,
+  "fightGlobalId": 2,
+  "log": {
+    "level": "info",
+    "network": "warn"
+  }
+}

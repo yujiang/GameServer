@@ -1,0 +1,37 @@
+{
+  "245": {
+    "id": 245,
+    "name": "半血振奋",
+    "tags": [],
+    "type": "hp",
+    "prior": 0,
+    "lines": [
+      {
+        "hp": 0.5,
+        "buff": [
+          201,
+          1
+        ]
+      }
+    ]
+  },
+  "246": {
+    "id": 246,
+    "name": "两回合摄魂",
+    "tags": [],
+    "type": "turn",
+    "prior": 1,
+    "everyTurn": 2,
+    "skill": 103,
+    "pos": 3
+  },
+  "247": {
+    "id": 247,
+    "name": "受击三次还手",
+    "tags": [],
+    "type": "hurt",
+    "prior": 2,
+    "everyHurt": 3,
+    "skill": 101
+  }
+}

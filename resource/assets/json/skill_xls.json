@@ -1,0 +1,1654 @@
+{
+  "101": {
+    "id": 101,
+    "name": "斩击",
+    "desc": "近身物理单攻，可作普攻与协战",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 3
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 5
+    },
+    "final": {},
+    "action": "$N腕底一翻，使出{技能}，$w划出一道斜弧，攻向$n的$l！"
+  },
+  "102": {
+    "id": 102,
+    "name": "回春术",
+    "desc": "为最低血量比例的队友治疗",
+    "tags": [],
+    "func": "heal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1,
+      "sortAttr": "hpp"
+    },
+    "cost": {
+      "mp": 8
+    },
+    "cd": 1,
+    "attack": {
+      "attack": 20,
+      "hurtP": 0
+    },
+    "final": {},
+    "action": "$N默运{技能}，将一缕温润真气缓缓渡向$n。"
+  },
+  "103": {
+    "id": 103,
+    "name": "摄魂术",
+    "desc": "远程魔法单攻，按实际伤害完全吸血",
+    "tags": [],
+    "func": "normal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 10
+    },
+    "cd": 2,
+    "attack": {
+      "attack": 12
+    },
+    "final": {
+      "bloodP": 1
+    },
+    "action": "$N凝神使出{技能}，目光如针，一缕阴柔劲气直逼$n。"
+  },
+  "104": {
+    "id": 104,
+    "name": "毒蛊",
+    "desc": "立即造成当前生命15%的毒伤",
+    "tags": [],
+    "func": "poison",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "hurt": 0.15,
+      "hurtP": 0
+    },
+    "final": {},
+    "action": "$N使出{技能}，指间异气悄然游走，向$n缠去。"
+  },
+  "105": {
+    "id": 105,
+    "name": "回魂术",
+    "desc": "复活一名队友，恢复其最大生命的30%",
+    "tags": [],
+    "func": "relife",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 20
+    },
+    "cd": 3,
+    "attack": {},
+    "final": {},
+    "relifeP": 0.3,
+    "action": "$N凝息使出{技能}，将一线真气送向$n，试图续回生机。"
+  },
+  "106": {
+    "id": 106,
+    "name": "振奋术",
+    "desc": "给队友附加振奋，无直接伤害",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        201,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，气息陡然一振，向$n发出一声清喝。"
+  },
+  "107": {
+    "id": 107,
+    "name": "破除增益",
+    "desc": "驱散敌方一个增益，强度2",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "power": 2,
+    "removeBuffTag": "增益",
+    "removeBuffNum": 1,
+    "action": "$N使出{技能}，指诀倏变，朝$n周身流转的气机点去。"
+  },
+  "108": {
+    "id": 108,
+    "name": "解毒术",
+    "desc": "按Buff ID解除蛊毒，强度2",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "power": 2,
+    "rmeoveBuff": [
+      [
+        204,
+        1
+      ]
+    ],
+    "action": "$N默运{技能}，将一股清和之气送向$n的经脉。"
+  },
+  "109": {
+    "id": 109,
+    "name": "洞察",
+    "desc": "揭示目标全部五行与兵器弱点",
+    "tags": [],
+    "func": "observe",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "action": "$N施展{技能}，目光落在$n身上，细察其呼吸与招势。"
+  },
+  "110": {
+    "id": 110,
+    "name": "托付",
+    "desc": "仅PC普通行动使用：把本次机会交给另一名存活队友",
+    "tags": [],
+    "func": "entrust",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 2,
+    "attack": {},
+    "final": {},
+    "action": "$N以{技能}收住自己的攻势，向$n示意，留出接应的空隙。"
+  },
+  "111": {
+    "id": 111,
+    "name": "模仿",
+    "desc": "回放最近普攻或normal攻击的inputcmd，仅收模仿自身费用与CD",
+    "tags": [],
+    "func": "mimic",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 8
+    },
+    "cd": 1,
+    "attack": {},
+    "final": {},
+    "action": "$N默运{技能}，将适才所见的招式在心中过了一遍。"
+  },
+  "112": {
+    "id": 112,
+    "name": "高级模仿",
+    "desc": "选择任一已行动来源；复制敌方指令时清空target重选",
+    "tags": [],
+    "func": "mimic",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 4,
+      "num": 1
+    },
+    "cost": {
+      "mp": 12
+    },
+    "cd": 2,
+    "attack": {},
+    "final": {},
+    "action": "$N凝神施展{技能}，目光循着$n的招势，暗记其中变化。"
+  },
+  "113": {
+    "id": 113,
+    "name": "群雷",
+    "desc": "攻击全体敌人，禁止协战与保护",
+    "tags": [],
+    "func": "normal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 99
+    },
+    "cost": {
+      "mp": 18
+    },
+    "cd": 2,
+    "attack": {
+      "attack": 8
+    },
+    "final": {},
+    "nosupport": true,
+    "noprotect": true,
+    "action": "$N使出{技能}，指间雷意乍起，一道电芒朝$n劈去！"
+  },
+  "114": {
+    "id": 114,
+    "name": "群体回春",
+    "desc": "治疗全部存活且可受治疗的己方单位（含自己），整次施放只扣一次费用",
+    "tags": [],
+    "func": "heal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 99
+    },
+    "cost": {
+      "mp": 20
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 15
+    },
+    "final": {},
+    "nosupport": true,
+    "noprotect": true,
+    "action": "$N运起{技能}，气息悠长，将柔和真气向$n送去。"
+  },
+  "115": {
+    "id": 115,
+    "name": "三连斩",
+    "desc": "固定目标连招第一段，接116和117",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 12
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 10
+    },
+    "final": {},
+    "combo": 116,
+    "action": "$N沉肩使出{技能}，$w连划数道弧线，一式紧接一式，攻向$n的$l！"
+  },
+  "116": {
+    "id": 116,
+    "name": "三连斩第二段",
+    "desc": "连招子技能，不单独收费，接117",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 10
+    },
+    "final": {},
+    "combo": 117,
+    "action": "$N招式未收，接着使出{技能}，$w由斜转横，扫向$n的$l！"
+  },
+  "117": {
+    "id": 117,
+    "name": "三连斩末段",
+    "desc": "连招末段，统一处理反伤和反击",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 15
+    },
+    "final": {},
+    "action": "$N将余势尽数收拢，使出{技能}，$w挟着疾风直取$n的$l！"
+  },
+  "118": {
+    "id": 118,
+    "name": "连击斩",
+    "desc": "完成主攻击后，以子技能重新选目标连击",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 5
+    },
+    "final": {},
+    "next": 119,
+    "action": "$N使出{技能}，$w忽收忽放，劲力接连攻向$n的$l！"
+  },
+  "119": {
+    "id": 119,
+    "name": "连击追加段",
+    "desc": "50%发动，使用next阶段属性",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.5,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 25
+    },
+    "final": {},
+    "action": "$N趁势使出{技能}，$w兜转而回，追着$n的招势攻去！"
+  },
+  "120": {
+    "id": 120,
+    "name": "乘胜追击",
+    "desc": "击杀后用121重新选敌人追击",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 15
+    },
+    "final": {},
+    "kill": 121,
+    "action": "$N吐气使出{技能}，$w趁着攻势未歇，径取$n的$l！"
+  },
+  "121": {
+    "id": 121,
+    "name": "追击追加段",
+    "desc": "追击子技能，使用kill阶段属性",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 30
+    },
+    "final": {},
+    "action": "$N使出{技能}，$w锋芒一转，又向$n攻去！"
+  },
+  "122": {
+    "id": 122,
+    "name": "震荡斩",
+    "desc": "主攻击命中后，以十字形选择溅射目标",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 8
+    },
+    "final": {},
+    "spread": 123,
+    "action": "$N拧腰使出{技能}，$w挟着一股沉劲，横向$n卷去！"
+  },
+  "123": {
+    "id": 123,
+    "name": "十字溅射",
+    "desc": "副目标不含主目标，使用spread阶段属性",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "shape": 3,
+      "num": 4
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 20
+    },
+    "final": {},
+    "nosupport": true,
+    "noprotect": true,
+    "action": "$N使出{技能}，$w余势向旁一荡，扫向$n的$l！"
+  },
+  "124": {
+    "id": 124,
+    "name": "招架反击",
+    "desc": "装配后按50%概率反击；格挡不改变反击概率，连招仅末段尝试，仍受nofback限制",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.5,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 35
+    },
+    "final": {},
+    "nofback": true,
+    "action": "$N借着来势使出{技能}，$w逆势回转，反取$n的$l！"
+  },
+  "125": {
+    "id": 125,
+    "name": "协力斩",
+    "desc": "协战装配技能，35%发动，不触发反击和比例反伤",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.35,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 25
+    },
+    "final": {},
+    "nodback": true,
+    "nofback": true,
+    "action": "$N应声使出{技能}，$w循着同伴攻势中的空隙，递向$n的$l！"
+  },
+  "126": {
+    "id": 126,
+    "name": "破阵天雷",
+    "desc": "装配全体破盾大招；需全局开关与实际破盾机会",
+    "tags": [],
+    "func": "normal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 99
+    },
+    "cost": {
+      "mp": 20
+    },
+    "cd": 2,
+    "attack": {
+      "attack": 25
+    },
+    "final": {},
+    "nosupport": true,
+    "noprotect": true,
+    "action": "$N凝神使出{技能}，雷意聚于指端，朝$n轰然落下！"
+  },
+  "127": {
+    "id": 127,
+    "name": "战术准备",
+    "desc": "装配普攻、反击、协战、大招，须预先学习引用技能",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "attackSkill": 101,
+    "fbackSkill": 124,
+    "supportSkill": 125,
+    "ultimateSkill": 126,
+    "action": "$N默运{技能}，敛住气息，将后续招式暗藏于势中。"
+  },
+  "128": {
+    "id": 128,
+    "name": "布置缠绕陷阱",
+    "desc": "在自己前方放置一次陷阱，抵御近身主目标物理攻击",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 2,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        205,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，俯身在身前悄作布置，随即收手凝神。"
+  },
+  "129": {
+    "id": 129,
+    "name": "陷阱伤害",
+    "desc": "陷阱专用单段伤害，命中后缠绕攻击者，中断其移动攻击",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 20
+    },
+    "final": {},
+    "addBuff": [
+      [
+        206,
+        1,
+        1
+      ]
+    ],
+    "nodback": true,
+    "nofback": true,
+    "nosupport": true,
+    "noprotect": true,
+    "alwaysHit": true,
+    "action": "$N预埋的{技能}蓦地发动，一股暗劲直袭$n！"
+  },
+  "130": {
+    "id": 130,
+    "name": "挑衅",
+    "desc": "给敌人挂嘲讽，强制其攻击施加者两次",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        207,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，迎着$n的目光冷哼一声，摆出邀战的架势。"
+  },
+  "131": {
+    "id": 131,
+    "name": "不屈意志",
+    "desc": "本场一次抵挡致命伤并保留1点生命",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 5,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        208,
+        1,
+        1
+      ]
+    ],
+    "action": "$N默运{技能}，将紊乱的呼吸缓缓压下，胸中战意再起。"
+  },
+  "132": {
+    "id": 132,
+    "name": "涅槃印",
+    "desc": "死亡后在完整动作结束自动复活一次",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 5,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        209,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，两手结印，将一线真气引向$n。"
+  },
+  "133": {
+    "id": 133,
+    "name": "魔法反射",
+    "desc": "反射魔法伤害，治疗转移给敌人",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        210,
+        1,
+        1
+      ]
+    ],
+    "action": "$N施展{技能}，真气循身流转，在$n身前结作一层气幕。"
+  },
+  "134": {
+    "id": 134,
+    "name": "全能反射",
+    "desc": "同时反射物理与魔法伤害，治疗也转移",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        211,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，气机一收一放，围着$n缓缓盘旋。"
+  },
+  "135": {
+    "id": 135,
+    "name": "舍身重击",
+    "desc": "双倍伤害，攻击后自己休息一次输入",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "hp": 10,
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "hurtP": 1
+    },
+    "final": {},
+    "afterSelfBuff": [
+      [
+        212,
+        1,
+        1
+      ]
+    ],
+    "action": "$N将气息压至极处，蓦然使出{技能}，$w挟着沉重劲力攻向$n的$l！"
+  },
+  "136": {
+    "id": 136,
+    "name": "生生不息",
+    "desc": "施加回合前周期回血，持续3次",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        213,
+        1,
+        1
+      ]
+    ],
+    "action": "$N默运{技能}，气息往复流转，徐徐送向$n。"
+  },
+  "137": {
+    "id": 137,
+    "name": "再生每跳",
+    "desc": "周期Buff引用的原始治疗数值，不收费用或CD",
+    "tags": [],
+    "func": "heal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cd": 0,
+    "attack": {
+      "attack": 30
+    },
+    "final": {},
+    "attackLevel": {
+      "attack": 5
+    },
+    "action": "$N的{技能}缓缓运转，一缕生机沿经脉流向$n。"
+  },
+  "138": {
+    "id": 138,
+    "name": "种蛊",
+    "desc": "施加按单位输入次数触发的毒，持续3次",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        204,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，袖底异气轻轻一荡，悄然朝$n递去。"
+  },
+  "139": {
+    "id": 139,
+    "name": "封印术",
+    "desc": "禁止普通攻击和施法",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        214,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，指诀交错，气机遥遥扣向$n。"
+  },
+  "140": {
+    "id": 140,
+    "name": "沉默术",
+    "desc": "禁止主动技能，仍允许普攻",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        215,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，指端凝出一缕幽气，直逼$n。"
+  },
+  "141": {
+    "id": 141,
+    "name": "震慑",
+    "desc": "禁止攻击、施法、闪避及反击",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        216,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，忽然吐气发声，沉喝直向$n压去！"
+  },
+  "142": {
+    "id": 142,
+    "name": "石化术",
+    "desc": "不能接受普通攻击和技能",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        217,
+        1,
+        1
+      ]
+    ],
+    "action": "$N施展{技能}，一股凝滞的气息缓缓笼向$n。"
+  },
+  "143": {
+    "id": 143,
+    "name": "禁疗咒",
+    "desc": "不能接受治疗",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        218,
+        1,
+        1
+      ]
+    ],
+    "action": "$N默念{技能}，指端一缕晦暗气机朝$n缠去。"
+  },
+  "144": {
+    "id": 144,
+    "name": "百毒不侵",
+    "desc": "不能受到毒伤",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        219,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，引清气在经脉间往复流转，送向$n。"
+  },
+  "145": {
+    "id": 145,
+    "name": "禁魂咒",
+    "desc": "不能被复活",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        220,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，气息幽微，一线咒意遥遥指向$n。"
+  },
+  "146": {
+    "id": 146,
+    "name": "汲血斩",
+    "desc": "本次在人物吸血比例上增加0.1，未填固定bloodP",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {
+      "bloodP": 0.1
+    },
+    "action": "$N使出{技能}，$w划出一道疾弧，挟着阴柔劲力攻向$n的$l！"
+  },
+  "147": {
+    "id": 147,
+    "name": "荆棘甲",
+    "desc": "物理伤害20%比例反伤，持续3回合",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        221,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，一缕缕真气凝向$n周身，锋芒隐现。"
+  },
+  "148": {
+    "id": 148,
+    "name": "两次屏障",
+    "desc": "获得20%物理免伤，实际受伤两次后消失",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        222,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，双手一分，两重气机徐徐拢向$n。"
+  },
+  "149": {
+    "id": 149,
+    "name": "晚潮再生",
+    "desc": "在全局回合结束时回血，持续3次",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        223,
+        1,
+        1
+      ]
+    ],
+    "action": "$N默运{技能}，将一股绵长真气送向$n，恰如潮水缓缓回流。"
+  },
+  "150": {
+    "id": 150,
+    "name": "以守为攻",
+    "desc": "按本场反击次数成长，只提高反击伤害",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        224,
+        1,
+        1
+      ]
+    ],
+    "action": "$N运起{技能}，收势沉息，将下一式藏在守势之中。"
+  },
+  "151": {
+    "id": 151,
+    "name": "试炼约束",
+    "desc": "临时把自身单次输出伤害上限设为80",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        225,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，指端一缕气机绕向$n，试图牵住其招势。"
+  },
+  "152": {
+    "id": 152,
+    "name": "暗藏锋芒",
+    "desc": "隐藏的物理攻击加成，仍按3回合过期",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        226,
+        1,
+        1
+      ]
+    ],
+    "action": "$N施展{技能}，神色不动，将劲力缓缓蓄于招中。"
+  },
+  "153": {
+    "id": 153,
+    "name": "净化",
+    "desc": "驱散全部可移除的减益，强度2",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "power": 2,
+    "removeBuffTag": "减益",
+    "removeBuffNum": 0,
+    "action": "$N运起{技能}，一股清气缓缓拂向$n的周身经脉。"
+  },
+  "154": {
+    "id": 154,
+    "name": "必中一击",
+    "desc": "近身物理攻击，跳过物理命中检查",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {
+      "hurtP": -0.19999999999999996
+    },
+    "final": {},
+    "alwaysHit": true,
+    "action": "$N目光一凝，使出{技能}，$w沿着一线空隙，径取$n的$l！"
+  },
+  "155": {
+    "id": 155,
+    "name": "虚弱术",
+    "desc": "物理攻击与速度降低，展示属性减益",
+    "tags": [],
+    "func": "nohurt",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "addBuff": [
+      [
+        227,
+        1,
+        1
+      ]
+    ],
+    "action": "$N使出{技能}，一缕阴柔气息无声地向$n侵去。"
+  },
+  "156": {
+    "id": 156,
+    "name": "四象爆发",
+    "desc": "同时消耗生命、法力、怒气和集气；JP仅全局jiqi开启时收费",
+    "tags": [],
+    "func": "normal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "cost": {
+      "hp": 10,
+      "mp": 5,
+      "sp": 10,
+      "jp": 1
+    },
+    "cd": 3,
+    "attack": {
+      "attack": 30
+    },
+    "final": {},
+    "skillProp": 4,
+    "action": "$N运气使出{技能}，四股劲力交汇成旋，向$n疾涌而去！"
+  },
+  "157": {
+    "id": 157,
+    "name": "召唤灵狐",
+    "desc": "从summon表召唤临时灵狐，保留普通宠物；优先攻击主人本次攻击输入目标，其次上次攻击目标，均无效则随机。",
+    "tags": [],
+    "func": "tempSummon",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0
+    },
+    "cost": {
+      "mp": 5
+    },
+    "cd": 0,
+    "attack": {},
+    "final": {},
+    "tempSummon": 322
+  },
+  "160": {
+    "id": 160,
+    "name": "借力招架",
+    "desc": "装配parrySkill后增加30%招架率；招架成功临时装配161，完整动作结束恢复",
+    "tags": [],
+    "func": "nohurt",
+    "magic": false,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 0
+    },
+    "attack": {
+      "parry": 0.3
+    },
+    "final": {},
+    "nodback": true,
+    "nofback": true,
+    "nosupport": true,
+    "fbackSkill": 161
+  },
+  "161": {
+    "id": 161,
+    "name": "借力反击",
+    "desc": "借力招架触发的必然反击；仍走普通反击入口，不再引发对方反击",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 3
+    },
+    "attack": {
+      "attack": 10
+    },
+    "final": {},
+    "nodback": true,
+    "nofback": true,
+    "nosupport": true
+  },
+  "162": {
+    "id": 162,
+    "name": "回春涟漪",
+    "desc": "治疗主目标，再以163治疗另外最多两名血量比例最低的队友；主目标不重复，费用冷却只算本技能",
+    "tags": [],
+    "func": "heal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1,
+      "sortAttr": "hpp"
+    },
+    "cost": {
+      "mp": 12
+    },
+    "cd": 1,
+    "attack": {
+      "attack": 30
+    },
+    "final": {},
+    "spread": 163,
+    "nosupport": true,
+    "noprotect": true,
+    "action": "$N施展{技能}，将一缕真气渡向$n，余韵向同伴荡开。"
+  },
+  "163": {
+    "id": 163,
+    "name": "回春余韵",
+    "desc": "162的治疗溅射子技能，排除主目标，按血量比例升序选择另外最多两名可治疗队友，继承主技能等级，无额外费用冷却",
+    "tags": [],
+    "func": "heal",
+    "magic": true,
+    "nomove": 1,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 2,
+      "sortAttr": "hpp"
+    },
+    "attack": {
+      "attack": 10
+    },
+    "final": {},
+    "nosupport": true,
+    "noprotect": true
+  },
+  "193": {
+    "id": 193,
+    "name": "普通反击",
+    "desc": "全局默认反击；10%发动，物理反击属性，禁止再次反击，无额外费用",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "attack": {},
+    "final": {},
+    "nofback": true
+  },
+  "194": {
+    "id": 194,
+    "name": "普攻连击",
+    "desc": "198连击子技能；10%发动，普通选敌，仅追加一次",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "attack": {},
+    "final": {}
+  },
+  "195": {
+    "id": 195,
+    "name": "对位普攻连击",
+    "desc": "197连击子技能；10%发动，对位选敌，仅追加一次",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.1,
+    "sel": {
+      "target": 1,
+      "num": 1
+    },
+    "attack": {},
+    "final": {}
+  },
+  "196": {
+    "id": 196,
+    "name": "普攻追击",
+    "desc": "197/198击杀追击子技能；10%发动，普通选敌，仅追加一次",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 0.1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "attack": {},
+    "final": {}
+  },
+  "197": {
+    "id": 197,
+    "name": "对位普通攻击",
+    "desc": "默认对位普攻；10%对位连击、10%击杀追击，无额外费用",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 1,
+      "num": 1
+    },
+    "attack": {},
+    "final": {},
+    "next": 195,
+    "kill": 196
+  },
+  "198": {
+    "id": 198,
+    "name": "普通攻击",
+    "desc": "默认普通普攻；10%普通选敌连击、10%击杀追击，无额外费用",
+    "tags": [],
+    "func": "normal",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 3,
+      "num": 1
+    },
+    "attack": {},
+    "final": {},
+    "next": 194,
+    "kill": 196
+  },
+  "199": {
+    "id": 199,
+    "name": "保护",
+    "desc": "全局默认技能，无额外费用",
+    "tags": [],
+    "func": "nohurt",
+    "magic": false,
+    "nomove": 0,
+    "rand": 1,
+    "sel": {
+      "target": 2,
+      "num": 1
+    },
+    "attack": {},
+    "final": {}
+  }
+}

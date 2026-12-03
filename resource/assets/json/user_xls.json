@@ -1,0 +1,180 @@
+{
+  "311": {
+    "id": 311,
+    "name": "刀客",
+    "tags": [],
+    "character": 311,
+    "attr": 251,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        231,
+        1
+      ]
+    ],
+    "fightSummon": 321,
+    "summons": [
+      321,
+      322
+    ],
+    "weaponName": "雁翎刀",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236
+  },
+  "312": {
+    "id": 312,
+    "name": "方士",
+    "tags": [],
+    "character": 312,
+    "grade": 70,
+    "diff": 2,
+    "skills": [
+      [
+        103,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        233,
+        1
+      ]
+    ],
+    "fightSummon": 322,
+    "summons": [
+      322,
+      323
+    ],
+    "weaponName": "桃木符",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236
+  },
+  "313": {
+    "id": 313,
+    "name": "医者",
+    "tags": [],
+    "character": 313,
+    "grade": 60,
+    "diff": 3,
+    "skills": [
+      [
+        102,
+        1
+      ],
+      [
+        101,
+        1
+      ],
+      [
+        114,
+        1
+      ],
+      [
+        162,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        232,
+        1
+      ]
+    ],
+    "fightSummon": 323,
+    "summons": [
+      323
+    ],
+    "weaponName": "药杖",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236
+  },
+  "314": {
+    "id": 314,
+    "name": "佣兵队长",
+    "tags": [],
+    "character": 311,
+    "attr": 251,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        231,
+        1
+      ]
+    ],
+    "fightSummon": 321,
+    "summons": [
+      321,
+      322
+    ],
+    "weaponName": "雁翎刀",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "fightSoldiers": [
+      331,
+      332
+    ],
+    "zhen": 341
+  },
+  "315": {
+    "id": 315,
+    "name": "阵法演示队长",
+    "tags": [],
+    "character": 311,
+    "attr": 251,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        231,
+        1
+      ]
+    ],
+    "fightSummon": 321,
+    "summons": [
+      321,
+      322
+    ],
+    "weaponName": "雁翎刀",
+    "wugong": 234,
+    "neigong": 235,
+    "qinggong": 236,
+    "fightSoldiers": [
+      331,
+      332
+    ],
+    "zhen": 344,
+    "zhenPos": [
+      2,
+      0,
+      1
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+.npm-cache/
+lib/
+.test-build/
+bin-debug/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+*.log
+vendor/
+*.tgz
+~$*.xlsx
+
+record/

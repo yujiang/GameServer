@@ -1,0 +1,93 @@
+{
+  "321": {
+    "id": 321,
+    "name": "灵狼",
+    "tags": [],
+    "character": 321,
+    "attr": 271,
+    "grade": 60,
+    "diff": 1,
+    "skills": [
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        231,
+        1
+      ]
+    ],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "利爪",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": false
+  },
+  "322": {
+    "id": 322,
+    "name": "灵狐",
+    "tags": [],
+    "character": 322,
+    "grade": 70,
+    "diff": 2,
+    "skills": [
+      [
+        103,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [
+      [
+        233,
+        1
+      ]
+    ],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "狐爪",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": false
+  },
+  "323": {
+    "id": 323,
+    "name": "药灵",
+    "tags": [],
+    "character": 323,
+    "grade": 60,
+    "diff": 3,
+    "skills": [
+      [
+        102,
+        1
+      ],
+      [
+        101,
+        1
+      ]
+    ],
+    "passiveSkills": [],
+    "attackSkill": 0,
+    "fbackSkill": 0,
+    "supportSkill": 0,
+    "ultimateSkill": 0,
+    "weaponName": "藤枝",
+    "wugong": 0,
+    "neigong": 0,
+    "qinggong": 0,
+    "dieStay": false
+  }
+}

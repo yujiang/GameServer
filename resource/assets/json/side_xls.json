@@ -1,0 +1,94 @@
+{
+  "351": {
+    "id": 351,
+    "name": "三人冒险队",
+    "tags": [],
+    "type": "user",
+    "zhen": 341,
+    "unitAttrs": [
+      311,
+      312,
+      313
+    ]
+  },
+  "352": {
+    "id": 352,
+    "name": "山贼巡逻队",
+    "tags": [],
+    "type": "monster",
+    "zhen": 343,
+    "unitAttrs": [
+      301,
+      302,
+      303
+    ]
+  },
+  "353": {
+    "id": 353,
+    "name": "携宠小队",
+    "tags": [],
+    "type": "user",
+    "zhen": 342,
+    "unitAttrs": [
+      311,
+      313
+    ]
+  },
+  "354": {
+    "id": 354,
+    "name": "单人冒险队",
+    "tags": [],
+    "type": "user",
+    "zhen": 341,
+    "unitAttrs": [
+      311
+    ]
+  },
+  "355": {
+    "id": 355,
+    "name": "单人佣兵队",
+    "tags": [],
+    "type": "user",
+    "zhen": 342,
+    "unitAttrs": [
+      314
+    ]
+  },
+  "356": {
+    "id": 356,
+    "name": "单人阵法演示队",
+    "tags": [],
+    "type": "user",
+    "zhen": 342,
+    "unitAttrs": [
+      315
+    ]
+  },
+  "357": {
+    "id": 357,
+    "name": "多人阵法演示队",
+    "tags": [],
+    "type": "user",
+    "zhen": 344,
+    "unitAttrs": [
+      311,
+      312,
+      313
+    ],
+    "zhenPos": [
+      1,
+      2,
+      0
+    ]
+  },
+  "358": {
+    "id": 358,
+    "name": "招架反击演示队",
+    "tags": [],
+    "type": "monster",
+    "zhen": 343,
+    "unitAttrs": [
+      304
+    ]
+  }
+}

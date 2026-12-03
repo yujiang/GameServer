@@ -1,0 +1,42 @@
+{
+  "mode": "dev",
+  "gate": {
+    "open": true,
+    "portGame": 100,
+    "portClient": 2000,
+    "portFight": 200,
+    "log": {
+      "level": "info"
+    }
+  },
+  "games": [
+    {
+      "id": 1,
+      "log": {
+        "level": "info"
+      }
+    },
+    {
+      "id": 2
+    }
+  ],
+  "fightGlobalId": 2,
+  "log": {
+    "level": "info",
+    "network": "warn"
+  },
+  "fights": [
+    {
+      "id": 1,
+      "log": {
+        "level": "info"
+      }
+    },
+    {
+      "id": 2,
+      "log": {
+        "level": "warn"
+      }
+    }
+  ]
+}

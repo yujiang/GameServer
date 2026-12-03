@@ -1,0 +1,29 @@
+{
+  "241": {
+    "id": 241,
+    "name": "攻击敌方法师",
+    "tags": [],
+    "type": "target",
+    "skill": 101,
+    "friend": false,
+    "career": "法师"
+  },
+  "242": {
+    "id": 242,
+    "name": "自疗",
+    "tags": [],
+    "type": "target",
+    "skill": 102,
+    "self": true,
+    "cond": "hpLow",
+    "condData": 0.5
+  },
+  "243": {
+    "id": 243,
+    "name": "压制敌方输出",
+    "tags": [],
+    "type": "target",
+    "skill": 103,
+    "contributions": "enemyHurt"
+  }
+}
