@@ -61,10 +61,10 @@ pnpm start:mud --game 1 --player 123
 ## 战斗流程
 
 1. Mud连接Gate，登录并进入指定Game。
-2. 开战请求由Gate转发到Game。Game验证玩家归属和战斗ID，拒绝未初始化和重复开战，生成递增 sessionId 和唯一 battleId。委托只携带 `player.buildFightUnit()`、`fightId` 及路由、会话归属，不携带 `options`、side、战斗表或资源表。
-3. Game根据配置 `FightServerNum`，按 `index++ % FightServerNum + 1` 选定一台并委托，不额外查询Gate。Gate检查指定Fight的连接和规则，将 `g2f_start` 转发给它。Fight用玩家快照创建攻击方，从本地fight表的 `dSide` 创建防御方；未填或无效时按表格错误返回，Game释放占位。确认成功后Game设置 `player.fightsession`，Gate启用本场路由。
+2. 开战请求由Gate转发到Game。Game验证玩家归属和战斗ID，拒绝未初始化和重复开战，生成递增 sessionId。委托只携带 `player.buildFightUnit()`、`fightId` 及路由、会话归属，不携带 `options`、side、战斗表或资源表。
+3. Game根据配置 `FightServerNum`，按 `index++ % FightServerNum + 1` 选定一台并委托，不额外查询Gate。Gate检查指定Fight的连接和规则，将 `g2f_start` 转发给它。Fight用玩家快照创建攻击方，从本地fight表的 `dSide` 创建防御方；未填或无效时按表格错误返回，Game释放占位。Game在创建RPC前设置 `player.fightsession = sessionId`（数字）防止重复开战，确认成功后Gate启用本场路由；创建失败或结算后清理玩家会话。
 4. 战斗Input、Stop、Rendered走Client → Gate → Fight；战斗增量、窗口和描写确认走Fight → Gate → Client。聊天等消息继续走Game。
-5. 逃跑经Gate发送 `f2g_runaway`，携带本人、宠物、战士的HP/MP，Game回写血蓝并解除会话，不执行奖惩。正常结束发送 `f2g_fightover`，携带胜负与各部位HP/MP；Game校验会话和玩家归属、回写血蓝、解除会话，胜利调用 `reward()`，失败调用 `punish()`，并记录结果。按 battleId 去重，重试不会重复奖惩。
+5. 逃跑经Gate发送 `f2g_runaway`，携带本人、宠物、战士的HP/MP，Game回写血蓝并解除会话，不执行奖惩。正常结束发送 `f2g_fightover`，携带胜负与各部位HP/MP；Game校验会话和玩家归属、回写血蓝、解除会话，胜利调用 `reward()`，失败调用 `punish()`，并记录结果。Game按 sessionId 去重，Gate/Fight按 gameId + sessionId 路由和去重，重试不会重复奖惩。
 6. Gate收到确认后清理战斗路由、通知客户端结束。Fight在确认前保留结果并允许重试。
 
 玩家的长期归属不切换。`init_fight` 将 user 及关联属性、宠物、战士表复制到Player各部位，战斗中禁止重新初始化。逃跑回写血蓝且不执行奖惩；取消只解除会话，不回写血蓝和执行奖惩。血蓝结算包含已死亡/离场及替换过的宠物、战士。`Player.reward()` / `punish()` 当前累计胜负次数，具体掉落、经验和扣除规则留在这两个业务入口扩展。运行中的战斗和结算去重记录仍在内存中；Fight断线会将本场标记为异常取消，不迁移运行中的战斗。

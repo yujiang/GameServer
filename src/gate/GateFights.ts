@@ -1,6 +1,6 @@
 import { IOServer, NetEventEnum, isCallbackMod } from '@mosnpm/litesocket';
 import type { IOServerSocket, LiteLogger, FirstErrorRt, msgData } from '@mosnpm/litesocket';
-import { FightGateMsg } from '../fight/shared/gate';
+import { FightGateMsg, fightSessionKey } from '../fight/shared/gate';
 import type { FightDelegation, FightSettlement } from '../fight/shared/gate';
 import { FAILED, OK } from '../fight/shared/protocol';
 import type { BattleFinished, BattleStarted } from '../fight/shared/protocol';
@@ -58,16 +58,21 @@ export class GateFights extends IOServer {
     /** FightServer 业务编号 -> 已注册连接，供 Game 指定服务器时查找。 */
     readonly workers = new Map<number, WorkerConnection>();
 
-    /** battleId -> 路由，用于处理 Fight 发来的通知和结算。 */
+    /** gameId:sessionId -> 路由，用于处理 Fight 发来的通知和结算。 */
     readonly battles = new Map<string, FightRoute>();
 
     /** 客户端连接编号 -> 同一路由，用于直接转发玩家行动，并限制同一连接重复开战。 */
     readonly clients = new Map<number, FightRoute>();
 
-    /** 已回收的 battleId；Fight 未收到确认而重发结果时，可以再次返回 OK。 */
+    /** 已回收的 gameId:sessionId；Fight 未收到确认而重发结果时，可以再次返回 OK。 */
     private readonly completed = new Set<string>();
 
-    constructor(name: string, logger: LiteLogger, readonly clientServer: GateClients, readonly gameServer: GateGames) {
+    constructor(
+        name: string,
+        logger: LiteLogger,
+        readonly clientServer: GateClients,
+        readonly gameServer: GateGames,
+    ) {
         super(name, logger, { checktimeout: true, checkIntervalMs: 50 });
 
         // 同一业务编号只能注册一次，同一 socket 也不能冒充多个 Fight。
@@ -84,24 +89,34 @@ export class GateFights extends IOServer {
             return [OK];
         });
 
-        gameServer.onCallback(MsgGameGateEnum.game2gate_fight_start, (socket, request) => this.delegate(socket, request));
+        gameServer.onCallback(MsgGameGateEnum.game2gate_fight_start, (socket, request) =>
+            this.delegate(socket, request),
+        );
 
         // 普通通知可以直接发给客户端；结束通知必须走下面有确认、可重试的结算 RPC。
-        this.onMessage(FightGateMsg.Notification, (socket, battleId: string, event: BattleNotification) => {
-            const route = this.battles.get(battleId);
-            if (!route || route.worker.socket !== socket || event?.type === 'finished') return;
+        this.onMessage(
+            FightGateMsg.Notification,
+            (socket, gameId: number, sessionId: number, event: BattleNotification) => {
+                const route = this.battles.get(fightSessionKey(gameId, sessionId));
+                if (!route || route.worker.socket !== socket || event?.type === 'finished') return;
 
-            if (route.creating) route.notifications.push(event);
-            else this.forward(route, event);
-        });
+                if (route.creating) route.notifications.push(event);
+                else this.forward(route, event);
+            },
+        );
 
         // 逃跑、取消和正常结束共用回收流程；血蓝回写和奖惩由 Game 按结果类型处理。
         for (const message of [FightGateMsg.Finished, FightGateMsg.Runaway]) {
-            this.onCallback(message, (socket, battleId: string, result: BattleFinished) => {
-                const route = this.battles.get(battleId);
-                if (!route) return this.completed.has(battleId) ? [OK] : [FAILED, '未知战斗'];
+            this.onCallback(message, (socket, gameId: number, sessionId: number, result: BattleFinished) => {
+                const key = fightSessionKey(gameId, sessionId);
+                const route = this.battles.get(key);
+                if (!route) return this.completed.has(key) ? [OK] : [FAILED, '未知战斗'];
 
-                if (route.worker.socket !== socket || !result || (route.started && result.fid !== route.started.fid)) {
+                if (
+                    route.worker.socket !== socket ||
+                    !result ||
+                    (route.started && result.fid !== route.started.fid)
+                ) {
                     return [FAILED, '战斗结果来源不匹配'];
                 }
 
@@ -118,11 +133,24 @@ export class GateFights extends IOServer {
         const gameData = game.customData as GateGameData;
 
         // 发送委托的 Game、客户端当前所在的 Game，以及玩家编号必须一致。
-        if (!client?.connected || !owner?.gameid || gameData?.gameid !== owner.gameid || request.gameId !== owner.gameid || request.player?.playerId !== owner.playerid) {
+        if (
+            !client?.connected ||
+            !owner?.gameid ||
+            gameData?.gameid !== owner.gameid ||
+            request.gameId !== owner.gameid ||
+            request.player?.playerId !== owner.playerid
+        ) {
             return [FAILED, '战斗玩家归属不匹配'];
         }
 
-        if (typeof request.battleId !== 'string' || !request.battleId || this.battles.has(request.battleId) || this.completed.has(request.battleId) || this.clients.has(client.id)) {
+        const key = fightSessionKey(request.gameId, request.sessionId);
+        if (
+            !Number.isSafeInteger(request.sessionId) ||
+            request.sessionId <= 0 ||
+            this.battles.has(key) ||
+            this.completed.has(key) ||
+            this.clients.has(client.id)
+        ) {
             return [FAILED, '重复开战'];
         }
 
@@ -137,10 +165,14 @@ export class GateFights extends IOServer {
             complete = resolve;
         });
         const route: FightRoute = { request, worker, creating: true, notifications: [], done, complete };
-        this.battles.set(request.battleId, route);
+        this.battles.set(key, route);
         this.clients.set(client.id, route);
-        const result = await worker.socket.asendMod(NetEventEnum.eventCallback, [FightGateMsg.Create, request], 5000);
-        if (result[0] !== OK || this.battles.get(request.battleId) !== route) {
+        const result = await worker.socket.asendMod(
+            NetEventEnum.eventCallback,
+            [FightGateMsg.Create, request],
+            5000,
+        );
+        if (result[0] !== OK || this.battles.get(key) !== route) {
             this.abort(route);
             return result[0] !== OK ? result : [FAILED, '创建战斗期间连接已断开'];
         }
@@ -150,7 +182,7 @@ export class GateFights extends IOServer {
 
         // 创建等待期间玩家可能断线；仍保留战斗，由 Fight 自动行动直到结束。
         if (route.disconnected || !client.connected) {
-            worker.socket.sendMsg(FightGateMsg.Disconnected, request.battleId);
+            worker.socket.sendMsg(FightGateMsg.Disconnected, request.gameId, request.sessionId);
         }
         for (const event of route.notifications.splice(0)) {
             this.forward(route, event);
@@ -181,7 +213,11 @@ export class GateFights extends IOServer {
         const reply = (result: FirstErrorRt) => {
             if (callback) socket.emit(NetEventEnum.eventCallbacked, [session, result]);
         };
-        if (data[0] !== FightMsgEnum.Input && data[0] !== FightMsgEnum.Stop && data[0] !== FightMsgEnum.Rendered) {
+        if (
+            data[0] !== FightMsgEnum.Input &&
+            data[0] !== FightMsgEnum.Stop &&
+            data[0] !== FightMsgEnum.Rendered
+        ) {
             reply([FAILED, '不支持的客户端战斗消息']);
             return true;
         }
@@ -202,7 +238,12 @@ export class GateFights extends IOServer {
 
         // 描写确认通常是单向消息，不占用等待响应的 RPC 名额。
         if (message === FightMsgEnum.Rendered) {
-            route.worker.socket.sendMsg(FightGateMsg.Rendered, route.request.battleId, data[1]);
+            route.worker.socket.sendMsg(
+                FightGateMsg.Rendered,
+                route.request.gameId,
+                route.request.sessionId,
+                data[1],
+            );
             reply([OK]);
             return true;
         }
@@ -217,8 +258,18 @@ export class GateFights extends IOServer {
 
         owner.pending++;
         try {
-            // 去掉外层消息 ID 和客户端 session，只转发业务参数；battleId 从 Gate 路由取得。
-            const result = await route.worker.socket.asendMod(NetEventEnum.eventCallback, [FightGateMsg.Command, route.request.battleId, message, data.slice(1, -1)], 5000);
+            // 去掉外层消息 ID 和客户端 session，只转发业务参数；gameId/sessionId 从 Gate 路由取得。
+            const result = await route.worker.socket.asendMod(
+                NetEventEnum.eventCallback,
+                [
+                    FightGateMsg.Command,
+                    route.request.gameId,
+                    route.request.sessionId,
+                    message,
+                    data.slice(1, -1),
+                ],
+                5000,
+            );
             if (message === FightMsgEnum.Stop && result[0] === OK) {
                 // 返回大厅前等待 Game 结算，避免马上再战仍撞上上一场状态。
                 let timer: ReturnType<typeof setTimeout>;
@@ -263,12 +314,17 @@ export class GateFights extends IOServer {
 
             // 玩家与会话归属取原始委托，结果内容取 Fight，Gate 不自行回写属性或执行奖惩。
             const settlement: FightSettlement = {
-                battleId: route.request.battleId, gameId: route.request.gameId,
+                gameId: route.request.gameId,
                 sessionId: route.request.sessionId,
-                clientId: route.request.clientId, playerId: route.request.player.playerId,
-                fightServerId: route.worker.id, result: route.result,
+                clientId: route.request.clientId,
+                playerId: route.request.player.playerId,
+                fightServerId: route.worker.id,
+                result: route.result,
             };
-            const message = route.result.runaway || route.result.cancelled ? FightMsgEnum.f2g_runaway : FightMsgEnum.f2g_fightover;
+            const message =
+                route.result.runaway || route.result.cancelled
+                    ? FightMsgEnum.f2g_runaway
+                    : FightMsgEnum.f2g_fightover;
             const accepted = await game.asendMod(NetEventEnum.eventCallback, [message, settlement], 5000);
             if (accepted[0] !== OK) return accepted;
 
@@ -281,7 +337,10 @@ export class GateFights extends IOServer {
             route.settling = false;
 
             // Game 不在线、拒绝或 RPC 超时时保留结果，1 秒后重试；Fight 也可能重发，Game 负责去重。
-            if (this.battles.get(route.request.battleId) === route && route.result) {
+            if (
+                this.battles.get(fightSessionKey(route.request.gameId, route.request.sessionId)) === route &&
+                route.result
+            ) {
                 clearTimeout(route.timer);
                 route.timer = setTimeout(() => {
                     void this.settle(route);
@@ -294,18 +353,24 @@ export class GateFights extends IOServer {
     /** 统一回收索引和重试计时器，同时唤醒等待本场结束的 Stop 请求。 */
     private remove(route: FightRoute): void {
         clearTimeout(route.timer);
-        this.battles.delete(route.request.battleId);
+        this.battles.delete(fightSessionKey(route.request.gameId, route.request.sessionId));
         if (this.clients.get(route.request.clientId) === route) {
             this.clients.delete(route.request.clientId);
         }
-        this.completed.add(route.request.battleId);
+        this.completed.add(fightSessionKey(route.request.gameId, route.request.sessionId));
         route.complete();
     }
 
     /** 创建未确认成功时撤销路由，并尝试停止 Fight 侧可能已创建的战斗。 */
     private abort(route: FightRoute): void {
         this.remove(route);
-        void route.worker.socket.asendCallback(FightGateMsg.Command, route.request.battleId, FightMsgEnum.Stop, []);
+        void route.worker.socket.asendCallback(
+            FightGateMsg.Command,
+            route.request.gameId,
+            route.request.sessionId,
+            FightMsgEnum.Stop,
+            [],
+        );
     }
 
     /** 由 GateClients 在玩家断线时调用：不删除路由、不停止战斗，只通知离线状态。 */
@@ -315,11 +380,16 @@ export class GateFights extends IOServer {
 
         route.disconnected = true;
         if (!route.creating) {
-            route.worker.socket.sendMsg(FightGateMsg.Disconnected, route.request.battleId);
+            route.worker.socket.sendMsg(
+                FightGateMsg.Disconnected,
+                route.request.gameId,
+                route.request.sessionId,
+            );
         }
     }
 
     /** 此 IOServer 监听的是 Fight 连接；这里处理战斗服断线，不是玩家断线。 */
+
     // 几乎不会发生
     override onClientDisconnected(socket: IOServerSocket): void {
         super.onClientDisconnected(socket);
@@ -329,7 +399,14 @@ export class GateFights extends IOServer {
         for (const route of this.battles.values()) {
             // 创建中的路由由 delegate 的 RPC 失败分支处理；已开战的路由生成异常结算。
             if (route.worker.socket !== socket || route.creating) continue;
-            route.result ??= { fid: route.started.fid, result: -1, turn: 0, cancelled: true, error: 'FightServer连接已断开' };
+
+            route.result ??= {
+                fid: route.started.fid,
+                result: -1,
+                turn: 0,
+                cancelled: true,
+                error: 'FightServer连接已断开',
+            };
             void this.settle(route);
         }
     }

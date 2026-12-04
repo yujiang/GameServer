@@ -7,7 +7,9 @@ const defaultData = resolve(__dirname, '../resource/assets/json');
 
 function freezeTables<T>(value: T): T {
     if (value && typeof value === 'object' && !Object.isFrozen(value)) {
-        for (const item of Object.values(value)) freezeTables(item);
+        for (const item of Object.values(value)) {
+            freezeTables(item);
+        }
         Object.freeze(value);
     }
     return value;
@@ -16,11 +18,14 @@ function freezeTables<T>(value: T): T {
 /** 每个进程按真实资源目录加载一次；基础表只读，运行状态不放在这里。 */
 export class GameData {
     private static readonly instances = new Map<string, GameData>();
+
     readonly tables: AllDatas;
+
     private constructor(readonly directory: string) {
         // 注册、格式化和校验在冻结前完成，之后所有宿主共享这份基础表。
         this.tables = freezeTables(initAllDatas(directory));
     }
+
     static init(dataDir = defaultData): GameData {
         const directory = realpathSync(resolve(dataDir));
         const key = process.platform === 'win32' ? directory.toLowerCase() : directory;
@@ -31,9 +36,11 @@ export class GameData {
         }
         return data;
     }
+
     useGlobal(globalId: number): AllDatas['fight_global'][number] {
         const global = this.tables.fight_global[globalId];
         if (!global) throw new Error(`未知 fight_global：${globalId}`);
+
         setFightGlobalData(global);
         return global;
     }

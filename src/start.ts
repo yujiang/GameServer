@@ -47,7 +47,9 @@ export interface StartedServers {
 }
 
 function validateConfig(value: unknown): asserts value is StartConfig {
-    const fail = (message: string): never => { throw new Error(`Invalid start config: ${message}`); };
+    const fail = (message: string): never => {
+        throw new Error(`Invalid start config: ${message}`);
+    };
     if (!value || typeof value !== 'object' || Array.isArray(value)) fail('expected an object');
     const config = value as StartConfig;
     if (config.mode !== 'dev' && config.mode !== 'release') fail('mode must be dev or release');
@@ -68,32 +70,57 @@ function validateConfig(value: unknown): asserts value is StartConfig {
         if (!Array.isArray(config.fights)) fail('fights must be an array');
         const fightIds = new Set<number>();
         for (const fight of config.fights) {
-            if (!fight || !Number.isSafeInteger(fight.id) || fight.id <= 0 || fightIds.has(fight.id)) fail('Fight ids must be unique positive integers');
+            if (!fight || !Number.isSafeInteger(fight.id) || fight.id <= 0 || fightIds.has(fight.id)) {
+                fail('Fight ids must be unique positive integers');
+            }
             fightIds.add(fight.id);
             validateLogConfig(fight.log, `fights[${fight.id}].log`);
         }
         config.fightNum = config.fights.length;
     }
     config.fightNum ??= 0;
-    if (!Number.isSafeInteger(config.fightNum) || config.fightNum < 0) fail('fightNum must be a non-negative integer');
-    if (config.fightIdStart !== undefined && (!Number.isSafeInteger(config.fightIdStart) || config.fightIdStart <= 0 || !Number.isSafeInteger(config.fightIdStart + config.fightNum))) fail('invalid fightIdStart');
-    if (config.fightGlobalId !== undefined && (!Number.isSafeInteger(config.fightGlobalId) || config.fightGlobalId < 0)) fail('invalid fightGlobalId');
-    if (config.FightServerNum !== undefined && (!Number.isSafeInteger(config.FightServerNum) || config.FightServerNum < 0)) fail('FightServerNum must be a non-negative safe integer');
+    if (!Number.isSafeInteger(config.fightNum) || config.fightNum < 0) {
+        fail('fightNum must be a non-negative integer');
+    }
+    if (
+        config.fightIdStart !== undefined &&
+        (!Number.isSafeInteger(config.fightIdStart) ||
+            config.fightIdStart <= 0 ||
+            !Number.isSafeInteger(config.fightIdStart + config.fightNum))
+    ) {
+        fail('invalid fightIdStart');
+    }
+    if (
+        config.fightGlobalId !== undefined &&
+        (!Number.isSafeInteger(config.fightGlobalId) || config.fightGlobalId < 0)
+    ) {
+        fail('invalid fightGlobalId');
+    }
+    if (
+        config.FightServerNum !== undefined &&
+        (!Number.isSafeInteger(config.FightServerNum) || config.FightServerNum < 0)
+    ) {
+        fail('FightServerNum must be a non-negative safe integer');
+    }
     const portFight = config.gate.portFight;
-    if (portFight !== undefined && (!Number.isInteger(portFight) || portFight < 0 || portFight > 65535)) fail('invalid gate.portFight');
+    if (portFight !== undefined && (!Number.isInteger(portFight) || portFight < 0 || portFight > 65535)) {
+        fail('invalid gate.portFight');
+    }
     const ports = [portGame, portClient, portFight].filter(port => port !== undefined && port !== 0);
     if (new Set(ports).size !== ports.length) fail('gate ports must be different');
     if (!open && config.fightNum > 0 && !portFight) fail('Fight process requires gate.portFight');
     if (!Array.isArray(config.games)) fail('games must be an array');
     const ids = new Set<number>();
     for (const game of config.games) {
-        if (!game || !Number.isSafeInteger(game.id) || game.id <= 0) fail('each game.id must be a positive safe integer');
+        if (!game || !Number.isSafeInteger(game.id) || game.id <= 0) {
+            fail('each game.id must be a positive safe integer');
+        }
         if (ids.has(game.id)) fail(`duplicate game.id: ${game.id}`);
         ids.add(game.id);
         validateLogConfig(game.log, `games[${game.id}].log`);
     }
     if (config.mode === 'dev' && !open) fail('dev mode must start a local gate');
-    if (config.mode === 'release' && (Number(open) + config.games.length + config.fightNum !== 1)) {
+    if (config.mode === 'release' && Number(open) + config.games.length + config.fightNum !== 1) {
         fail('release mode must start one gate, one game or one fight per process');
     }
 }
@@ -115,8 +142,12 @@ export async function start(configFile: string): Promise<StartedServers> {
         fights: [],
         stop() {
             servers.rl?.close();
-            for (const fight of servers.fights) fight.close();
-            for (const game of servers.games) game.gate.destroy('server shutdown');
+            for (const fight of servers.fights) {
+                fight.close();
+            }
+            for (const game of servers.games) {
+                game.gate.destroy('server shutdown');
+            }
             servers.gate?.close();
         },
     };
@@ -129,22 +160,46 @@ export async function start(configFile: string): Promise<StartedServers> {
         let portFight = config.gate.portFight;
         if (config.gate.open) {
             logs.register('gate', config.gate.log);
-            const gate = new GateServer(1, logs.logger('GateClients', 'gate', 'network'), logs.logger('GateGames', 'gate', 'network'), logs.logger('Gate', 'gate', 'level'), logs.logger('GateFights', 'gate', 'network'));
+            const gate = new GateServer(
+                1,
+                logs.logger('GateClients', 'gate', 'network'),
+                logs.logger('GateGames', 'gate', 'network'),
+                logs.logger('Gate', 'gate', 'level'),
+                logs.logger('GateFights', 'gate', 'network'),
+            );
             servers.gate = gate;
-            const [listening, error] = await gate.start(portGame, {}, config.gate.portClient, {}, portFight ?? (config.fightNum ? 0 : undefined));
+            const [listening, error] = await gate.start(
+                portGame,
+                {},
+                config.gate.portClient,
+                {},
+                portFight ?? (config.fightNum ? 0 : undefined),
+            );
             if (!listening) throw new Error(`Gate failed to start: ${String(error)}`);
+
             portGame = gate.games.io.port;
             portFight = gate.fights.io?.port;
-            gate.clients.businessLogger.info(`Gate ready: game=${portGame}, client=${gate.clients.io.port}, fight=${portFight ?? 'off'}`);
+            gate.clients.businessLogger.info(
+                `Gate ready: game=${portGame}, client=${gate.clients.io.port}, fight=${portFight ?? 'off'}`,
+            );
         }
-        const fights: { id: number; log?: LogConfig }[] = config.fights ?? Array.from({ length: config.fightNum }, (_, index) => ({ id: (config.fightIdStart ?? 1) + index }));
+        const fights: { id: number; log?: LogConfig }[] =
+            config.fights ??
+            Array.from({ length: config.fightNum }, (_, index) => ({
+                id: (config.fightIdStart ?? 1) + index,
+            }));
         for (const { id, log } of fights) {
             const target = `fight:${id}`;
             logs.register(target, log);
             const business = logs.logger(`Fight${id}`, target, 'level');
-            const worker = new FightWorker(id, logs.logger(`Fight${id}:net`, target, 'network'), { globalId, logger: business });
+            const worker = new FightWorker(id, logs.logger(`Fight${id}:net`, target, 'network'), {
+                globalId,
+                logger: business,
+            });
             servers.fights.push(worker);
-            if (!await worker.start(`ws://127.0.0.1:${portFight}`)) throw new Error(`Fight ${id} failed to register`);
+            if (!(await worker.start(`ws://127.0.0.1:${portFight}`))) {
+                throw new Error(`Fight ${id} failed to register`);
+            }
             business.info(`registered with Gate port=${portFight}`);
         }
         const url = `ws://127.0.0.1:${portGame}`;
@@ -153,9 +208,18 @@ export async function start(configFile: string): Promise<StartedServers> {
             const target = `game:${id}`;
             logs.register(target, log);
             const business = logs.logger(`Game${id}`, target, 'level');
-            const game = new GameServer(id, logs.logger(`Game${id}:net`, target, 'network'), { checktimeout: true }, {}, { globalId, FightServerNum });
+            const game = new GameServer(
+                id,
+                logs.logger(`Game${id}:net`, target, 'network'),
+                { checktimeout: true },
+                {},
+                { globalId, FightServerNum },
+            );
             servers.games.push(game);
-            if (!await game.start(url)) throw new Error(`Game ${id} failed to connect or register with ${url}`);
+            if (!(await game.start(url))) {
+                throw new Error(`Game ${id} failed to connect or register with ${url}`);
+            }
+
             business.info(`registered with ${url}`);
         }
         return servers;
@@ -181,20 +245,22 @@ if (require.main === module) {
         console.error('Usage: node lib/start.js <config.json>');
         process.exitCode = 1;
     } else {
-        start(configFile).then(servers => {
-            const shutdown = () => {
-                process.off('SIGINT', shutdown);
-                process.off('SIGTERM', shutdown);
-                servers.stop();
-                // Windows管道中readline关闭后仍可能保留stdin句柄。
-                process.stdin.destroy();
-            };
-            startConsole(servers, process.stdin, process.stdout, shutdown);
-            process.on('SIGINT', shutdown);
-            process.on('SIGTERM', shutdown);
-        }).catch(error => {
-            console.error('[start] Startup failed:', error);
-            process.exitCode = 1;
-        });
+        start(configFile)
+            .then(servers => {
+                const shutdown = () => {
+                    process.off('SIGINT', shutdown);
+                    process.off('SIGTERM', shutdown);
+                    servers.stop();
+                    // Windows管道中readline关闭后仍可能保留stdin句柄。
+                    process.stdin.destroy();
+                };
+                startConsole(servers, process.stdin, process.stdout, shutdown);
+                process.on('SIGINT', shutdown);
+                process.on('SIGTERM', shutdown);
+            })
+            .catch(error => {
+                console.error('[start] Startup failed:', error);
+                process.exitCode = 1;
+            });
     }
 }

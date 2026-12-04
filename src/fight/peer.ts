@@ -5,14 +5,14 @@ import type { BattleFinished, BattleHint, InputWindow, RenderRequest } from './s
 export type BattleOwnerId = string | number;
 
 export type BattleNotification =
-  | { type: 'battle'; fid: number; messages: fightMsg[] }
-  | { type: 'waiting'; window: InputWindow }
-  | { type: 'hint'; hint: BattleHint }
-  | { type: 'draw'; request: RenderRequest }
-  | { type: 'finished'; result: BattleFinished };
+    | { type: 'battle'; fid: number; messages: fightMsg[] }
+    | { type: 'waiting'; window: InputWindow }
+    | { type: 'hint'; hint: BattleHint }
+    | { type: 'draw'; request: RenderRequest }
+    | { type: 'finished'; result: BattleFinished };
 
 /** 战斗层只向宿主回调事件，不接触IOServer、IOClient或socket。 */
 export interface BattlePeer {
-  id: BattleOwnerId;
-  notify(event: BattleNotification): void;
+    id: BattleOwnerId;
+    notify(event: BattleNotification): void;
 }

@@ -1,5 +1,5 @@
-import { MsgClientEnum } from "../../MsgGame";
-import type { GameClient } from "../GameClient";
+import { MsgClientEnum } from '../../MsgGame';
+import type { GameClient } from '../GameClient';
 
 function onChat(this: GameClient, id: number, msg: string) {
     console.log(this.logId(), `player ${id} chat: ${msg}`);

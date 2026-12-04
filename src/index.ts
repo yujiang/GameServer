@@ -7,6 +7,7 @@ export * from './gate/GateGames';
 export * from './game/GameServer';
 export * from './game/GameGate';
 export * from './game/GlobalContext';
+export * from './game/db';
 export * from './game/player/Player';
 export * from './game/player/Players';
 

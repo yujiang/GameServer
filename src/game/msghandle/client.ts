@@ -1,6 +1,6 @@
-import { GameGate } from "../GameGate";
-import { GlobalContext } from "../GlobalContext";
-import { bindChatMessage } from "./client_chat";
+import { GameGate } from '../GameGate';
+import { GlobalContext } from '../GlobalContext';
+import { bindChatMessage } from './client_chat';
 
 import { bindFightMessage } from './client_fight';
 
