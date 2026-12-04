@@ -106,6 +106,15 @@ export class FightWorker {
         this.gate.onMessage(FightGateMsg.Disconnected, (gameId: number, sessionId: number) => {
             this.fights.setOffline(fightSessionKey(gameId, sessionId));
         });
+
+        this.gate.onMessage(FightGateMsg.Reconnected, (gameId: number, sessionId: number, clientId: number) => {
+            const key = fightSessionKey(gameId, sessionId);
+            const battle = this.battles.get(key);
+            if (!battle) return;
+
+            battle.request.clientId = clientId;
+            this.fights.setOnline(key);
+        });
     }
 
     /** 连接 Gate 后注册业务编号和规则；只有 Gate 确认注册，才算启动成功。 */

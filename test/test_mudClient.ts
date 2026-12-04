@@ -4,7 +4,7 @@ import { strict as assert } from 'node:assert';
 import { PassThrough, Readable, Writable } from 'node:stream';
 import { test, TestContext } from 'node:test';
 import { createSliceLogger } from '@mosnpm/litesocket';
-import { MudClient, runMud } from '../src/client/mudClient';
+import { MudClient, runMud, stateText } from '../src/client/mudClient';
 import { GameClient } from '../src/client/GameClient';
 import { GateServer } from '../src/gate/GateServer';
 import { GameServer } from '../src/game/GameServer';
@@ -12,9 +12,9 @@ import { FightWorker } from '../src/fight/FightWorker';
 import { FAILED, OK } from '../src/fight/shared/protocol';
 import { FightGateMsg, fightSessionKey } from '../src/fight/shared/gate';
 import type { FightDelegation, FightSettlement } from '../src/fight/shared/gate';
-import type { BattleFinished } from '../src/fight/shared/protocol';
+import type { BattleFinished, InputRequest } from '../src/fight/shared/protocol';
 import { deferred, waitUntil, within } from './helpers';
-import { FightCmdEnum, FightResultEnum, FightUnitUser } from '@mosnpm/tb';
+import { FightClient, FightCmdEnum, FightResultEnum, FightUnitUser } from '@mosnpm/tb';
 
 async function setup(context: TestContext, globalId = 1, count = 2) {
     const logger = createSliceLogger();
@@ -25,8 +25,9 @@ async function setup(context: TestContext, globalId = 1, count = 2) {
     const settlements: FightSettlement[] = [];
     const enterGame = game.context.players.enterGame;
     context.mock.method(game.context.players, 'enterGame', async (clientId: number, playerId: number) => {
+        const existing = game.context.players.findPlayer(playerId);
         const entered = await enterGame.call(game.context.players, clientId, playerId);
-        if (entered) {
+        if (entered && !existing) {
             game.context.players.findPlayer(playerId).on('over', (result: FightSettlement) => {
                 settlements.push(result);
             });
@@ -58,6 +59,102 @@ async function connect(context: TestContext, url: string, playerId: number, init
     assert.deepEqual(await client.enterGame(10, playerId), [OK]);
     if (initialize) assert.deepEqual(await client.initFightData(311), [OK]);
     return client;
+}
+
+for (const globalId of [1, 2]) {
+    for (const timing of ['before-catalog', 'after-lobby'] as const) {
+        test(`Mud B 顶号接收战况和输入，直接继续原战斗 global=${globalId} snapshot=${timing}`, async context => {
+            const { gate, game, workers, settlements, url } = await setup(context, globalId, 1);
+            const first = await connect(context, url, 123);
+            const player = game.context.players.findPlayer(123);
+            player.attr.data.name = '顶号角色';
+            assert.equal((await first.startFight(361))[0], OK);
+            const key = fightSessionKey(10, player.fightsession!);
+            const server = workers[0].fights;
+            const session = server.sessions.get(key)!;
+            await waitUntil(() => Boolean(session.window?.units.length), 'A waiting for input');
+            const original = session.window!;
+            // 接续后的新描写仍需由 B 确认，验证不会停在原连接的展示流程。
+            session.waitRender = true;
+            const deadline = session.inputDeadline;
+            const unit = session.fight.getUnitById(original.units[0].uid);
+            unit.attr.point.hp = Math.max(1, Math.floor(unit.attr.point.hp / 2));
+            const expected = new FightClient();
+            expected.onMsg([
+                ['start', session.fight.fid],
+                ['side', 0, session.fight.getSideUnits(0).map(value => value.getUnitMsg())],
+                ['side', 1, session.fight.getSideUnits(1).map(value => value.getUnitMsg())],
+                ['turn', session.fight.turn],
+            ]);
+            const expectedBoard = stateText(expected, { color: false });
+            const input = new PassThrough();
+            let text = '';
+            const output = new Writable({
+                write(chunk, _encoding, callback) {
+                    text += chunk;
+                    callback();
+                },
+            });
+            const mud = new MudClient({ url, gameId: 10, playerId: 123, lineMs: 0, color: false }, input, output);
+            const catalogAllowed = deferred<void>();
+            context.after(() => {
+                catalogAllowed.resolve();
+                input.destroy();
+                mud.io.destroy('test cleanup');
+            });
+            const online = server.setOnline.bind(server);
+            let reconnectOwner: string | number | undefined;
+            if (timing === 'after-lobby') {
+                context.mock.method(server, 'setOnline', (owner: string | number) => { reconnectOwner = owner; });
+            }
+            const calls: number[] = [];
+            const accepted: InputRequest[] = [];
+            const send = mud.io.asendCallback;
+            context.mock.method(mud.io, 'asendCallback', async function (
+                this: GameClient, message: number, ...args: unknown[]
+            ) {
+                calls.push(message);
+                if (message === FightMsgEnum.Catalog && timing === 'before-catalog') {
+                    await catalogAllowed.promise;
+                }
+                const result = await send.call(this, message, ...args);
+                if (message === FightMsgEnum.Input && result[0] === OK) accepted.push(args[0] as InputRequest);
+
+                return result;
+            });
+            const running = mud.run();
+            // 立即处理 rejection，避免断言失败后清理连接产生未处理拒绝。
+            void running.catch(() => {});
+            if (timing === 'after-lobby') {
+                await waitUntil(() => text.includes('FightMud > ') && reconnectOwner !== undefined, 'B in lobby');
+                online(reconnectOwner!);
+            }
+            await waitUntil(() => text.includes('已接续战斗'), 'B received snapshot');
+            catalogAllowed.resolve();
+            await waitUntil(() => text.includes('指令 > '), 'B resumed input prompt');
+            assert(text.includes(expectedBoard), 'B 展示的是当前双方状态和回合');
+            assert.equal(player.clientid, mud.io.getSocketId());
+            assert.equal(game.context.players.findPlayer(123), player);
+            assert.equal(server.sessions.get(key), session);
+            assert.equal(session.inputDeadline, deadline);
+            if (globalId === 2) assert.match(text, /西游输入剩余 \d+ 秒/);
+
+            input.write('d\n');
+            await waitUntil(() => accepted.length > 0, 'B input accepted by original fight');
+            assert.equal(accepted[0].fid, session.fight.fid);
+            assert.equal(accepted[0].requestId, original.requestId);
+            assert.equal(accepted[0].turn, original.turn);
+            assert.equal(accepted[0].uid, original.units[0].uid);
+            input.write('leave\nquit\n');
+            assert.equal(await within(running, 'B leaves inherited battle', 8000), 0);
+            assert.equal(calls.includes(MsgClientEnum.init_fight), false);
+            assert.equal(calls.includes(MsgClientEnum.start_fight), false);
+            assert.equal(calls.includes(FightMsgEnum.Start), false);
+            assert.equal(settlements.length, 1);
+            assert.equal(gate.fights.battles.size, 0);
+            assert.doesNotMatch(text, /未知大厅指令|已有战斗进行中|当前没有进行中的战斗/);
+        });
+    }
 }
 
 // 真实 Mud 客户端走登录、进入Game、Game委托、Gate直达Fight、结果返回Game的完整链路。

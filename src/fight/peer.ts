@@ -5,7 +5,7 @@ import type { BattleFinished, BattleHint, InputWindow, RenderRequest } from './s
 export type BattleOwnerId = string | number;
 
 export type BattleNotification =
-    | { type: 'battle'; fid: number; messages: fightMsg[] }
+    | { type: 'battle'; fid: number; messages: fightMsg[]; snapshot?: boolean }
     | { type: 'waiting'; window: InputWindow }
     | { type: 'hint'; hint: BattleHint }
     | { type: 'draw'; request: RenderRequest }

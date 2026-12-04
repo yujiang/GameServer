@@ -125,20 +125,36 @@ test('client disconnect notifies game and releases both player indexes', async c
     assert.equal(game.context.players.findPlayer(player1)?.clientid, c2.getSocketId());
 });
 
-test('duplicate and invalid player ids do not overwrite existing players', async context => {
-    const { game, c1, c2 } = await setup(context);
+test('顶号复用原玩家并通知、断开旧连接，非法玩家编号仍被拒绝', async context => {
+    const { gate, game, c1, c2 } = await setup(context);
     await within(c1.login(), 'login1');
     await within(c2.login(), 'login2');
     await within(c1.enterGame(game.id, player1), 'enter1');
-    assert.deepStrictEqual(await within(c2.enterGame(game.id, player1), 'duplicate player'),
-        [ErrorEnum.ErrorError, 'not enterGame']);
-    assert.equal(game.context.players.findPlayer(player1)?.clientid, c1.getSocketId());
-    assert.equal(game.context.players.findClient(c2.getSocketId()), undefined);
+    const player = game.context.players.findPlayer(player1);
+    const oldClientId = c1.getSocketId();
+    player.fightWins = 7;
+    const kicked = deferred<string>();
+    c1.onMessage(MsgClientEnum.c_kicked, reason => kicked.resolve(reason));
     for (const playerid of [0, -1, 1.5]) {
         assert.deepStrictEqual(await within(c2.enterGame(game.id, playerid), 'invalid player'),
             [ErrorEnum.ErrorError, 'invalid playerid']);
     }
-    assert.deepStrictEqual(await within(c2.enterGame(game.id, player2), 'enter valid player'), [ErrorEnum.ErrorOk]);
+    assert.deepStrictEqual(await within(c2.enterGame(game.id, player1), 'replace player'), [ErrorEnum.ErrorOk]);
+    assert.match(await within(kicked.promise, 'kick notification'), /顶号/);
+    await waitUntil(() => !gate.clients.findById(oldClientId), 'old connection closed');
+    assert.equal(game.context.players.findPlayer(player1), player);
+    assert.equal(player.fightWins, 7);
+    assert.equal(player.clientid, c2.getSocketId());
+    assert.equal(player.disconnected, false);
+    assert.equal(game.context.players.findClient(oldClientId), undefined);
+    assert.equal(game.context.players.findClient(c2.getSocketId()), player);
+    // 延迟到达的旧连接断线通知不能影响新连接。
+    assert.equal(await game.context.players.disconnectClient(oldClientId), false);
+    assert.equal(player.disconnected, false);
+    const received = deferred<[number, string]>();
+    c2.onBroadcast(MsgClientEnum.bc_chat, (id, text) => received.resolve([id, text]));
+    game.context.players.bcChat(player1, 'after replacement');
+    assert.deepEqual(await within(received.promise, 'new connection joined world'), [player1, 'after replacement']);
 });
 
 test('disconnect while entering does not leave a player in game', async context => {

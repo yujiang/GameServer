@@ -7,7 +7,16 @@ import { errorText } from '../../fight/shared/protocol';
 /** 只有异步加载并登记完成才确认进入；加载错误保留为失败响应。 */
 async function onEnterGame(this: GlobalContext, clientid: number, playerid: number): Promise<FirstErrorRt> {
     try {
+        const previousClientId = this.players.findPlayer(playerid)?.clientid;
         const rt = await this.players.enterGame(clientid, playerid);
+        if (rt && previousClientId !== undefined) {
+            // Gate 收到进入结果后先切换战斗路由，再关闭旧连接。
+            return [ErrorEnum.ErrorOk, {
+                previousClientId,
+                sessionId: this.players.findPlayer(playerid)?.fightsession,
+            }];
+        }
+
         return rt ? [ErrorEnum.ErrorOk] : [ErrorEnum.ErrorError, 'not enterGame'];
     } catch (error) {
         return [ErrorEnum.ErrorError, 'loadPlayer失败：' + errorText(error)];

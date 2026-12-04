@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@mosnpm/litesocket": "^0.2.3",
-    "@mosnpm/tb": "file:vendor/mosnpm-tb-0.3.1.tgz"
+    "@mosnpm/tb": "file:vendor/mosnpm-tb-0.3.2.tgz"
   },
   "devDependencies": {
     "@types/node": "26.6.5",

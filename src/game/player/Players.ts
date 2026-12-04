@@ -37,12 +37,27 @@ export class Players {
     /** 无存档可以进入；读取或恢复失败时释放预占，但不登记半加载的玩家。 */
     async enterGame(clientid: number, playerid: number): Promise<boolean> {
         if (
-            this.findPlayer(playerid) ||
             this.findClient(clientid) ||
             this.loadingPlayers.has(playerid) ||
             this.loadingClients.has(clientid)
         ) {
             return false;
+        }
+
+        const existing = this.findPlayer(playerid);
+        if (existing) {
+            // 保存退出中的对象不能换连接，否则保存完成会误删新连接。
+            if (existing.exiting) return false;
+
+            const previousClientId = existing.clientid;
+            existing.sendClient(MsgClientEnum.c_kicked, '顶号：角色已在其他连接登录');
+            delete this.Clients[previousClientId];
+            existing.clientid = clientid;
+            existing.disconnected = false;
+            this.Clients[clientid] = existing;
+            this.opRoom('leave', ROOM_WORLD, previousClientId);
+            this.opRoom('join', ROOM_WORLD, clientid);
+            return true;
         }
 
         this.loadingPlayers.add(playerid);

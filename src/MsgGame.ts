@@ -28,6 +28,8 @@ export enum MsgClientEnum {
     init_fight, // 用 user 表 ID 初始化玩家战斗数据
     start_fight, // 用 fight 表 ID 发起战斗
 
+    c_kicked, // 当前角色已被其他连接登录
+
     end,
 }
 

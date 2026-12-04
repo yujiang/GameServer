@@ -144,7 +144,8 @@ export class FightServer {
             const { data, ids, seed, waitRender } = delegation
                 ? this.parseDelegatedBattle(delegation.fightId, tables)
                 : this.parseBattleOptions(options, tables);
-            fight = CreateFight(data, seed);
+            // 归属固定在 Fight 上，由 FightRecord / FightDB 统一处理目录隔离。
+            fight = CreateFight(data, seed, delegation?.gameId);
             this.createBattleSides(fight, ids, tables, delegation?.player.unit);
             const activeSession: BattleSession = {
                 peer,
@@ -412,6 +413,43 @@ export class FightServer {
         if (session.window) this.autoInput(session, session.window);
     }
 
+    /** 顶号或重连后，先同步当前战况，再恢复当前输入窗口。 */
+    setOnline(ownerId: BattleOwnerId): void {
+        const session = this.sessions.get(ownerId);
+        if (!session || session.stopped) return;
+
+        session.offline = false;
+        // 旧连接的本次描写视为完成；不改变后续描写确认模式。
+        session.drawing?.resolve();
+        session.drawing = undefined;
+        clearTimeout(session.timer ?? undefined);
+        session.timer = null;
+        const resume = session.resume;
+        session.resume = null;
+        resume?.();
+
+        const { fight, window } = session;
+        // 直接取当前单位状态，不回放历史消息，也不将重连快照写入录像。
+        const messages: fightMsg[] = [['start', fight.fid]];
+        for (const side of [0, 1]) {
+            messages.push(['side', side, fight.getSideUnits(side).map(unit => unit.getUnitMsg())]);
+        }
+        messages.push(['turn', fight.turn]);
+        session.peer.notify({ type: 'battle', fid: fight.fid, messages, snapshot: true });
+
+        if (fight.isEnd() || !window?.units.length || window.turn !== fight.turn) return;
+
+        if (session.inputDeadline !== undefined && session.inputDeadline <= Date.now()) return;
+
+        const units = window.units
+            .map(unit => fight.getUnitById(unit.uid))
+            .filter(unit => unit && unit.needInput());
+        if (!units.length) return;
+
+        // 保留窗口编号和原截止时间，刷新技能状态及西游剩余读秒。
+        this.sendWindow(session, units, window.requestId);
+    }
+
     private autoInput(session: BattleSession, window: InputWindow): void {
         if (session.loop instanceof FightLoopYanYu) return; // 烟雨原有循环自动行动。
 
@@ -420,6 +458,7 @@ export class FightServer {
                 for (const unit of window.units) {
                     if (
                         session.stopped ||
+                        !session.offline ||
                         session.window !== window ||
                         this.sessions.get(session.peer.id) !== session
                     ) {
@@ -462,24 +501,24 @@ export class FightServer {
             if (session.waitRender) await this.waitForDraw(session);
             return result;
         } finally {
-            this.finishBattle(session);
+            await this.finishBattle(session);
         }
     }
 
     // 先回收会话和等待计时器，再通知客户端本场结果或取消原因。
-    private finishBattle(session: BattleSession): void {
+    private async finishBattle(session: BattleSession): Promise<void> {
         this.release(session);
         const record = session.loop.record;
         if (record && !session.stopped && !session.error && record.isWin()) {
             if (session.fight.xls.autoRecord) {
                 try {
-                    this.log('录像已保存 ' + record.save(this.recordDir));
+                    this.log('录像已保存 ' + await record.save(this.recordDir));
                 } catch (error) {
                     this.logger.error('录像保存失败', session.fight.fid, error);
                 }
             }
             try {
-                const name = record.saveTop(session.fight.xls.Top ?? 0, this.recordDir);
+                const name = await record.saveTop(session.fight.xls.Top ?? 0, this.recordDir);
                 if (name) this.log('首通录像已保存 top/' + name);
             } catch (error) {
                 this.logger.error('首通录像保存失败', session.fight.fid, error);

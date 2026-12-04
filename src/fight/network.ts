@@ -1,18 +1,8 @@
 import { FightMsgEnum } from '../MsgGame';
 import type { IOServer, IOClient, IOServerSocket } from '@mosnpm/litesocket';
-import { FightRecord } from '@mosnpm/tb';
-import { resolve } from 'node:path';
-import { OK, FAILED, errorText } from './shared/protocol';
+import { OK } from './shared/protocol';
 import type { FightServer } from './server';
 import type { BattleNotification, BattleOwnerId, BattlePeer } from './peer';
-
-function recordResult(read: () => unknown): [number, unknown] {
-    try {
-        return [OK, read()];
-    } catch (error) {
-        return [FAILED, errorText(error)];
-    }
-}
 
 type SendMessage = (message: number, ...args: unknown[]) => void;
 let nextBindingId = 1;
@@ -43,18 +33,7 @@ export function bindFightServer(network: IOServer, fights: FightServer): () => v
     const prefix = `ioserver:${nextBindingId++}:`;
     const owners = new Set<BattleOwnerId>();
     const ownerId = (socket: IOServerSocket) => prefix + socket.id;
-    network.onCallback(FightMsgEnum.TopList, (_socket, fightId) =>
-        recordResult(() => FightRecord.list(fightId, resolve(fights.recordDir, 'top'))),
-    );
-    network.onCallback(FightMsgEnum.TopRecord, (_socket, fightId, index) =>
-        recordResult(() => FightRecord.load(fightId, index, resolve(fights.recordDir, 'top'))),
-    );
-    network.onCallback(FightMsgEnum.RecordList, (_socket, fightId) =>
-        recordResult(() => FightRecord.list(fightId, fights.recordDir)),
-    );
-    network.onCallback(FightMsgEnum.Record, (_socket, fightId, index) =>
-        recordResult(() => FightRecord.load(fightId, index, fights.recordDir)),
-    );
+    // 录像查询由玩家所属 Game 处理；Fight 接入只负责本场战斗。
     network.onCallback(FightMsgEnum.Catalog, () => [OK, fights.catalog()]);
     network.onCallback(FightMsgEnum.Start, (socket, options) => {
         const id = ownerId(socket);
@@ -95,18 +74,6 @@ export function bindFightClient(client: IOClient, fights: FightServer, ownerId: 
         id: ownerId,
         notify: event => sendNotification((...args) => client.sendMsg(...args), event),
     };
-    client.onCallback(FightMsgEnum.TopList, fightId =>
-        recordResult(() => FightRecord.list(fightId, resolve(fights.recordDir, 'top'))),
-    );
-    client.onCallback(FightMsgEnum.TopRecord, (fightId, index) =>
-        recordResult(() => FightRecord.load(fightId, index, resolve(fights.recordDir, 'top'))),
-    );
-    client.onCallback(FightMsgEnum.RecordList, fightId =>
-        recordResult(() => FightRecord.list(fightId, fights.recordDir)),
-    );
-    client.onCallback(FightMsgEnum.Record, (fightId, index) =>
-        recordResult(() => FightRecord.load(fightId, index, fights.recordDir)),
-    );
     client.onCallback(FightMsgEnum.Catalog, () => [OK, fights.catalog()]);
     client.onCallback(FightMsgEnum.Start, options => fights.startBattle(peer, options));
     client.onCallback(FightMsgEnum.Input, request => fights.submit(ownerId, request));

@@ -86,6 +86,7 @@ test('game message enums are exercised through the gate', async context => {
 
     // Keep the explicit message-name lists in sync when protocol messages are added.
     // 战斗委托和结果回传由 test_mudClient.ts 覆盖。
+    // 顶号通知 c_kicked 由 test_gate.ts 的真实连接顶号测试覆盖。
     assert.deepStrictEqual(
         Object.entries(MsgGameGateEnum)
             .filter(([name, value]) => typeof value === 'number' && !['Max', 'start', 'end'].includes(name))
@@ -96,6 +97,6 @@ test('game message enums are exercised through the gate', async context => {
         Object.entries(MsgClientEnum)
             .filter(([name, value]) => typeof value === 'number' && !['Max', 'start', 'end'].includes(name))
             .map(([name]) => name),
-        ['gate_login', 'gate_entergame', 'gate_exit', 'game_chat', 'game_bcchat', 'c_chat', 'bc_chat', 'init_fight', 'start_fight'],
+        ['gate_login', 'gate_entergame', 'gate_exit', 'game_chat', 'game_bcchat', 'c_chat', 'bc_chat', 'init_fight', 'start_fight', 'c_kicked'],
     );
 });

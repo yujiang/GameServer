@@ -183,6 +183,10 @@ export class MudClient {
 
     // 分别接收战斗增量、输入窗口、单人提示和结束通知，只处理当前战斗。
     private bindMessages(): void {
+        this.io.onMessage(MsgClientEnum.c_kicked, (reason: string) => {
+            this.print(reason);
+            this.onDisconnect(reason);
+        });
         this.io.onMessage(MsgClientEnum.c_chat, (id: number, message: string) =>
             this.print(`[私聊] ${id}：${message}`),
         );
@@ -190,9 +194,21 @@ export class MudClient {
             this.print(`[公聊] ${id}：${message}`),
         );
         this.io.onMessage(FightMsgEnum.Battle, (fid: number, msgs: fightMsg[]) => {
+            // 顶号快照可先于进入 Game 的回包到达；先认领 fid，后续输入/描写消息才能正常接收。
+            const resuming = this.fid === undefined && !this.starting &&
+                msgs.some(msg => msg[0] === 'start' && msg[1] === fid) &&
+                [0, 1].every(side => msgs.some(msg => msg[0] === 'side' && msg[1] === side));
+            if (resuming && !this.options.list && !this.disconnected && !this.exiting) {
+                this.resetBattle();
+                this.fid = fid;
+                this.print(`已接续战斗 #${fid}。`);
+                this.terminal?.interrupt();
+            }
+
             if (!this.accepts(fid)) return;
 
             this.onBattleMessages(msgs);
+            if (resuming && this.fid === fid) this.showState();
         });
         this.io.onMessage(FightMsgEnum.Waiting, (window: InputWindow) => this.onWaiting(window));
         this.io.onMessage(FightMsgEnum.Hint, (hint: BattleHint) => {
@@ -300,11 +316,19 @@ export class MudClient {
         catalog.sides.forEach(row => this.print(`队伍 ${row.id} ${row.name} (${row.type})`));
     }
 
-    /** 大厅只处理查询和发起战斗；战斗结束后回到这里继续读取命令。 */
+    /** 大厅处理查询和开战；收到顶号快照后，直接进入原战斗的输入循环。 */
     private async runLobby(catalog: BattleCatalog): Promise<void> {
         this.print(lobbyHelp);
         while (!this.disconnected && !this.exiting) {
+            if (this.fid !== undefined) {
+                await this.runBattle();
+                continue;
+            }
+
             const line = await this.terminal!.read('FightMud > ');
+            // 快照会打断大厅读行；此时 undefined 表示切换战斗，不是退出命令。
+            if (this.fid !== undefined) continue;
+
             if (this.disconnected || this.isQuit(line)) break;
             const command = line!.trim().toLowerCase();
             if (!command) continue;

@@ -9,11 +9,14 @@ import { GameClient } from '../src/client/GameClient';
 import { FightWorker } from '../src/fight/FightWorker';
 import { Player } from '../src/game/player/Player';
 import { DB, FileDB } from '../src/game/db';
-import { FightMsgEnum } from '../src/MsgGame';
-import { fightSessionKey } from '../src/fight/shared/gate';
+import { FightMsgEnum, MsgClientEnum } from '../src/MsgGame';
+import { FightGateMsg, fightSessionKey } from '../src/fight/shared/gate';
 import type { FightSettlement } from '../src/fight/shared/gate';
 import { FAILED, OK } from '../src/fight/shared/protocol';
-import { deferred, waitUntil } from './helpers';
+import { deferred, waitUntil, within } from './helpers';
+import { FightClient, FightResultEnum, removeFight } from '@mosnpm/tb';
+import type { fightMsg } from '@mosnpm/tb';
+import type { InputWindow } from '../src/fight/shared/protocol';
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -56,6 +59,144 @@ async function setup(context: TestContext, fight = false, globalId = 1, db?: DB)
 
     return { gate, game, worker, connect, createGame };
 }
+
+for (const creating of [false, true]) {
+    test(`战斗中顶号保留 Player 和会话并切换 Gate/Fight 路由，创建中=${creating}`, async context => {
+        const { gate, game, worker, connect } = await setup(context, true);
+        const first = await connect();
+        const second = await connect();
+        const oldClientId = first.getSocketId();
+        const newClientId = second.getSocketId();
+        assert.deepEqual(await first.enterGame(10, 123), [OK]);
+        assert.deepEqual(await first.initFightData(314), [OK]);
+        const player = game.context.players.findPlayer(123);
+        const loaded = context.mock.method(player, 'load', async () => assert.fail('顶号不应重新加载'));
+        const saved = context.mock.method(player, 'save', async () => assert.fail('顶号不应保存退出'));
+        const finish = deferred<void>();
+        const createReturned = deferred<void>();
+        const confirmCreate = deferred<void>();
+        context.after(() => {
+            finish.resolve();
+            confirmCreate.resolve();
+        });
+        const startBattle = worker!.fights.startBattle.bind(worker!.fights);
+        context.mock.method(worker!.fights, 'startBattle', (...args: Parameters<typeof startBattle>) => {
+            const result = startBattle(...args);
+            const session = worker!.fights.sessions.get(args[0].id)!;
+            context.after(() => removeFight(session.fight.fid, session.fight));
+            session.loop.run = async () => {
+                await finish.promise;
+                session.fight.setWin(FightResultEnum.attack);
+                return FightResultEnum.attack;
+            };
+            return result;
+        });
+        if (creating) {
+            const socket = gate.fights.workers.get(1)!.socket;
+            const send = socket.asendMod.bind(socket);
+            context.mock.method(socket, 'asendMod', async (...args: Parameters<typeof send>) => {
+                const result = await send(...args);
+                if (args[1][0] === FightGateMsg.Create) {
+                    createReturned.resolve();
+                    await confirmCreate.promise;
+                }
+                return result;
+            });
+        }
+
+        const starting = first.asendCallback(FightMsgEnum.Start, 361);
+        if (creating) await within(createReturned.promise, 'Fight created before Gate confirmation');
+        else assert.equal((await starting)[0], OK);
+
+        const sessionId = player.fightsession!;
+        const key = fightSessionKey(10, sessionId);
+        const session = worker!.fights.sessions.get(key)!;
+        const route = gate.fights.battles.get(key)!;
+        const kicked = deferred<string>();
+        const waiting = deferred<void>();
+        const finished = deferred<void>();
+        const snapshot = new FightClient();
+        const received: string[] = [];
+        first.onMessage(MsgClientEnum.c_kicked, reason => kicked.resolve(reason));
+        second.onMessage(FightMsgEnum.Battle, (_fid: number, messages: fightMsg[]) => {
+            snapshot.onMsg(messages);
+            received.push(...messages.map(message => message[0]));
+        });
+        second.onMessage(FightMsgEnum.Waiting, (window: InputWindow) => {
+            received.push('waiting');
+            assert.equal(snapshot.fid, window.fid);
+            assert.equal(snapshot.turn, window.turn);
+            assert(window.units.every(unit => snapshot.getUnitById(unit.uid)));
+            waiting.resolve();
+        });
+        second.onMessage(FightMsgEnum.Finished, () => finished.resolve());
+        worker!.fights.sendWindow(session, session.fight.getAllUnits().filter(unit => unit.isUser()));
+        assert.deepEqual(await second.enterGame(10, 123), [OK]);
+        assert.match(await within(kicked.promise, 'old client received kick'), /顶号/);
+        await waitUntil(
+            () => worker!.battles.get(key)?.request.clientId === newClientId,
+            'Fight route replaced',
+        );
+        confirmCreate.resolve();
+        await starting;
+        await within(waiting.promise, 'new client received input window');
+        assert.deepEqual(received, ['start', 'side', 'side', 'turn', 'waiting']);
+        assert.deepEqual(snapshot.sides, [0, 1].map(side =>
+            json(session.fight.getSideUnits(side).map(unit => unit.getUnitMsg())),
+        ));
+        await waitUntil(() => !gate.clients.findById(oldClientId), 'old connection disconnected');
+        assert.equal(game.context.players.findPlayer(123), player);
+        assert.equal(player.clientid, newClientId);
+        assert.equal(player.disconnected, false);
+        assert.equal(player.fightsession, sessionId);
+        assert.equal(worker!.fights.sessions.get(key), session);
+        assert.equal(session.offline, false);
+        assert.equal(gate.fights.clients.get(newClientId), route);
+        assert.equal(gate.fights.clients.has(oldClientId), false);
+        assert.equal(loaded.mock.callCount(), 0);
+        assert.equal(saved.mock.callCount(), 0);
+
+        const submit = context.mock.method(worker!.fights, 'submit', async (owner: string | number) => {
+            assert.equal(owner, key);
+            return [OK] as [number];
+        });
+        assert.deepEqual(await second.asendCallback(FightMsgEnum.Input, { fid: session.fight.fid }), [OK]);
+        assert.equal(submit.mock.callCount(), 1);
+        finish.resolve();
+        await within(finished.promise, 'new client received settlement');
+        assert.equal(player.fightsession, undefined);
+        assert.equal(player.fightWins, 1);
+        assert.equal(player.disconnected, false);
+        assert.equal(game.context.players.findPlayer(123), player);
+        assert.equal(gate.fights.clients.size, 0);
+    });
+}
+
+test('保存退出期间拒绝顶号，保存结束后可重新进入', async context => {
+    const { game, connect } = await setup(context);
+    const first = await connect();
+    const second = await connect();
+    assert.deepEqual(await first.enterGame(10, 123), [OK]);
+    const player = game.context.players.findPlayer(123);
+    const saving = deferred<void>();
+    const release = deferred<void>();
+    context.after(() => release.resolve());
+    const save = player.save.bind(player);
+    context.mock.method(player, 'save', async () => {
+        saving.resolve();
+        await release.promise;
+        await save();
+    });
+    const exiting = first.exit();
+    await within(saving.promise, 'save started');
+    assert.equal((await second.enterGame(10, 123))[0], FAILED);
+    assert.equal(game.context.players.findPlayer(123), player);
+    assert.equal(player.clientid, first.getSocketId());
+    release.resolve();
+    assert.deepEqual(await exiting, [OK]);
+    assert.deepEqual(await second.enterGame(10, 123), [OK]);
+    assert.notEqual(game.context.players.findPlayer(123), player);
+});
 
 test('文件DB支持空记录、覆盖保存、Game隔离和JSON错误上报', async () => {
     assert.equal(await new FileDB(10).loadPlayer(123), undefined);
@@ -238,15 +379,19 @@ for (const globalId of [1, 2, 3])
         assert.equal(player.fightsession, sessionId);
         assert(gate.fights.battles.has(key));
         const reconnect = await connect();
-        assert.equal((await reconnect.enterGame(10, 123))[0], FAILED);
+        assert.deepEqual(await reconnect.enterGame(10, 123), [OK]);
+        assert.equal(game.context.players.findPlayer(123), player);
+        assert.equal(player.disconnected, false);
+        await waitUntil(() => !worker!.fights.sessions.get(key)?.offline, 'Fight marked online');
         setOffline.mock.restore();
-        worker!.fights.setOffline(key);
+        reconnect.destroy('disconnect replacement during fight');
         await waitUntil(() => !game.context.players.findPlayer(123), 'offline fight settled and saved');
         assert.equal((await finished.promise).result.cancelled, false);
         assert.equal(player.fightsession, undefined);
         assert.equal(player.fightWins + player.fightLosses, 1);
         assert.deepEqual(await new FileDB(10).loadPlayer(123), json(player.saveData()));
         assert.equal(gate.fights.battles.size, 0);
-        assert.deepEqual(await reconnect.enterGame(10, 123), [OK]);
+        const finalClient = await connect();
+        assert.deepEqual(await finalClient.enterGame(10, 123), [OK]);
         assert.deepEqual(json(game.context.players.findPlayer(123).saveData()), json(player.saveData()));
     });

@@ -12,6 +12,7 @@ export enum FightGateMsg {
     Finished,
     Runaway,
     Disconnected,
+    Reconnected,
 }
 
 /** sessionId 由各 Game 分配；Gate/Fight 同时服务多个 Game，按二者组合建立内存索引。 */

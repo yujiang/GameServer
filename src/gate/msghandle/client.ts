@@ -44,14 +44,29 @@ async function onEnterGame(socket: IOServerSocket, gameid: number, playerid: num
             return rt;
         }
 
+        custom.gameid = gameid;
+        custom.playerid = playerid;
+        const replacement = rt[1] as { previousClientId: number; sessionId?: number } | undefined;
+        if (replacement) {
+            custom.clients.fights?.replaceClient(
+                gameid, playerid, replacement.previousClientId, socket.id, replacement.sessionId,
+            );
+            const previous = custom.clients.findById(replacement.previousClientId);
+            const previousOwner = previous?.customData as ClientData | undefined;
+            if (previousOwner?.gameid === gameid && previousOwner.playerid === playerid) {
+                // 归属先清空，旧连接断线不会再向 Game 发离线通知。
+                previousOwner.exit('顶号');
+                previous.disconnect();
+            }
+        }
+
         // 进入游戏期间可能断线，此时断线回调还不知道玩家已进入游戏。
         if (!socket.connected) {
+            custom.clients.fights?.disconnectClient(socket.id);
             game.sendMsg(MsgGameGateEnum.gate2game_disconnect, socket.id);
             return [ErrorEnum.Callback_disconnect];
         }
 
-        custom.gameid = gameid;
-        custom.playerid = playerid;
         (custom.clients.businessLogger ?? custom.clients.logger).info(
             `game ${gameid} client ${socket.id} enter:`,
             playerid,

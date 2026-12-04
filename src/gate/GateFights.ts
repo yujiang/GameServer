@@ -19,7 +19,7 @@ interface WorkerConnection {
 
 /** 一场战斗在 Gate 上的路由状态；不保存战斗循环或参与计算。 */
 export interface FightRoute {
-    /** 原始委托，保存 Game、玩家、客户端和会话归属，后续转发都以它为准。 */
+    /** 保存 Game、玩家和会话归属；顶号时仅更新 clientId，后续转发都以它为准。 */
     request: FightDelegation;
     worker: WorkerConnection;
 
@@ -31,6 +31,9 @@ export interface FightRoute {
 
     /** 玩家连接已断开；保留路由让战斗继续，创建完成后也要通知 Fight 切为离线行动。 */
     disconnected?: boolean;
+
+    /** 顶号后先等 Fight 的当前快照，避免把旧连接的输入/描写通知发给新连接。 */
+    reconnecting?: boolean;
 
     /** 路由回收时完成；正常结束需等 Game 确认，创建失败和 Gate 关闭也会释放等待。 */
     done: Promise<void>;
@@ -99,6 +102,13 @@ export class GateFights extends IOServer {
             (socket, gameId: number, sessionId: number, event: BattleNotification) => {
                 const route = this.battles.get(fightSessionKey(gameId, sessionId));
                 if (!route || route.worker.socket !== socket || event?.type === 'finished') return;
+
+                if (route.reconnecting) {
+                    if (event.type !== 'battle' || !event.snapshot) return;
+
+                    route.reconnecting = false;
+                    route.notifications.length = 0;
+                }
 
                 if (route.creating) route.notifications.push(event);
                 else this.forward(route, event);
@@ -181,7 +191,8 @@ export class GateFights extends IOServer {
         route.creating = false;
 
         // 创建等待期间玩家可能断线；仍保留战斗，由 Fight 自动行动直到结束。
-        if (route.disconnected || !client.connected) {
+        const currentClient = this.clientServer.findById(route.request.clientId);
+        if (route.disconnected || !currentClient?.connected) {
             worker.socket.sendMsg(FightGateMsg.Disconnected, request.gameId, request.sessionId);
         }
         for (const event of route.notifications.splice(0)) {
@@ -295,7 +306,7 @@ export class GateFights extends IOServer {
         return true;
     }
 
-    /** 仅给仍在线的原客户端发送通知；离线时丢弃展示消息，战斗和结算继续。 */
+    /** 给当前在线客户端发送通知；离线时丢弃展示消息，战斗和结算继续。 */
     private forward(route: FightRoute, event: BattleNotification): void {
         const client = this.clientServer.findById(route.request.clientId);
         if (client?.connected) {
@@ -371,6 +382,35 @@ export class GateFights extends IOServer {
             FightMsgEnum.Stop,
             [],
         );
+    }
+
+    /** 顶号复用战斗和会话，仅迁移客户端索引；旧连接断线不能影响新连接。 */
+    replaceClient(
+        gameId: number,
+        playerId: number,
+        previousId: number,
+        clientId: number,
+        sessionId?: number,
+    ): void {
+        const route = sessionId === undefined
+            ? this.clients.get(previousId)
+            : this.battles.get(fightSessionKey(gameId, sessionId));
+        if (
+            !route ||
+            route.request.gameId !== gameId ||
+            route.request.player.playerId !== playerId ||
+            route.request.clientId !== previousId
+        ) {
+            return;
+        }
+
+        this.clients.delete(previousId);
+        route.request.clientId = clientId;
+        route.disconnected = false;
+        route.reconnecting = true;
+        route.notifications.length = 0;
+        this.clients.set(clientId, route);
+        route.worker.socket.sendMsg(FightGateMsg.Reconnected, gameId, route.request.sessionId, clientId);
     }
 
     /** 由 GateClients 在玩家断线时调用：不删除路由、不停止战斗，只通知离线状态。 */

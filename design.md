@@ -41,3 +41,13 @@
 - 规则
 玩家在fighting的时候无法退出，即使断线还在游戏里，
 fighting之后，如果断线自动退出。
+
+- 录像
+fightServer无法处理list，record等cmd，因为他的gameId是虚拟的，这些必须由game来处理
+
+- 顶号
+1. client A entergame player = 123
+2. 当 client B entergame player = 123 ，发现123已经在游戏中了，
+    给clientA 发消息 顶号。
+    就不新建player，而是把这个player的client改为B，然后通知gate，gate把
+    如果在fight中，还要通知fight

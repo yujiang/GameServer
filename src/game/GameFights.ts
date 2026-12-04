@@ -197,14 +197,17 @@ export class GameFights {
     }
 
     /** 大厅录像查询：top 选择首通目录；不传 index 列出录像，传 index 读取对应录像。 */
-    records(top: boolean, fightId: number, index?: number): FirstErrorRt {
+    async records(top: boolean, fightId: number, index?: number): Promise<FirstErrorRt> {
         try {
-            const directory = resolve(this.options.recordDir ?? './record', top ? 'top' : '.');
+            const directory = resolve(
+                this.options.recordDir ?? './record',
+                top ? 'top' : '.',
+            );
             return [
                 OK,
                 index === undefined
-                    ? FightRecord.list(fightId, directory)
-                    : FightRecord.load(fightId, index, directory),
+                    ? await FightRecord.list(this.context.gameid, fightId, directory)
+                    : await FightRecord.load(this.context.gameid, fightId, index, directory),
             ];
         } catch (error) {
             return [FAILED, errorText(error)];
